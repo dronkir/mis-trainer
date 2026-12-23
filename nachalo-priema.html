@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Тренажёр «Начало приёма»</title>
+<meta name="claude:search" content="Интерактивный пошаговый тренажёр для врачей по началу приёма в медицинской информационной системе. Копия рабочего экрана на всю страницу: нужная кнопка подсвечена, рядом всплывает подсказка, что нажать и зачем, после верного действия тур переходит дальше. Пять ситуаций и проверка без подсказок с оценкой. Симулятор, интерактивный тур, обучение.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="shrift.css">
+<style>
+:root{color-scheme:light;--g:#2bb673;--t:#1e1d22;--grey:#747883;--b:#ebecee;--cb:rgba(0,66,105,.28);--ink:#002033}
+[hidden]{display:none!important}
+*,*::before,*::after{box-sizing:border-box}*{min-width:0}
+body{margin:0;background:#fff;color:var(--t);font:16px/1.5 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #3ed18a;outline-offset:2px}
+p,h1,h2,h3,ul,ol{margin:0;padding:0}ul{list-style:none}
+html,body{height:100%;overflow:hidden}#app{height:100%;display:flex;flex-direction:column}
+.i{display:block;fill:currentColor;flex:none}
+/* полоса тренажёра */
+.bar{flex:none;background:var(--ink);color:#fff;display:flex;align-items:center;gap:6px 12px;padding:6px 16px;min-height:48px;flex-wrap:wrap;font-size:14px}
+.bar p{flex:1 1 200px;font-weight:600;line-height:1.4}.bar p span{font-weight:400}.bar .er{flex-basis:100%;color:#ffc6b8}.bar .er.ok{color:#8ff0bf}
+.btn{border:0;border-radius:4px;min-height:40px;padding:8px 16px;font-weight:500;background:var(--g);color:#fff}.btn:hover{background:#00964d}
+.btn.alt{background:none;color:#1b8f57;box-shadow:inset 0 0 0 2px var(--g)}
+.bar .btn{min-height:36px;padding:6px 14px}.bar .btn.alt{color:#fff;box-shadow:inset 0 0 0 1px #ffffff80}
+/* тур поверх экрана */
+#spot{position:fixed;z-index:30;border-radius:6px;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--g),0 0 0 200vmax #0020336b;pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
+#spot::after{content:"";position:absolute;inset:-6px;border-radius:10px;border:3px solid var(--g);animation:ring 1.5s ease-out infinite}
+#spot.soft{box-shadow:0 0 0 3px #fff,0 0 0 6px #ff9315}#spot.soft::after{border-color:#ff9315}
+@keyframes ring{to{inset:-20px;opacity:0;border-radius:20px}}
+#tip{position:fixed;z-index:31;width:min(360px,calc(100vw - 24px));background:#fff;border-radius:8px;padding:16px 20px 18px;box-shadow:0 12px 40px #00203366}
+#tip i{position:absolute;width:20px;height:20px;background:#fff;transform:rotate(45deg)}
+#tip small{display:block;font-size:14px;color:var(--grey);margin-bottom:4px}#tip h2{font-size:20px;line-height:1.3;font-weight:600}#tip p{margin-top:6px}
+#tip .r{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}#tip .lk{border:0;background:none;padding:0;min-height:32px;font-size:14px;color:#1b8f57;text-decoration:underline;text-underline-offset:3px}
+#tip.no{animation:no .35s}@keyframes no{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+#dlg{position:fixed;inset:0;z-index:40;background:#0020338c;display:grid;place-items:center;padding:16px;overflow-y:auto}
+.box{background:#fff;border-radius:8px;padding:clamp(20px,4vw,32px);width:min(540px,100%);box-shadow:0 16px 60px #00203380}
+.box h1,.box h2{font-size:24px;line-height:1.3;font-weight:600;margin-bottom:4px}.box p{margin-top:8px}.box>.btn{margin:20px 8px 0 0}
+.box ol{list-style:none;margin-top:14px;border-bottom:1px solid var(--b)}.box ol button,.box ol div{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;border:0;border-top:1px solid var(--b);background:none;min-height:46px;padding:8px 4px;text-align:left}.box ol button:hover{background:#f7f8fa}.box ol span{color:var(--grey);font-size:14px}
+.box .big{font-size:72px;font-weight:600;line-height:1}.box label{display:block;margin:16px 0 6px}.box input{width:100%;height:40px;border:1px solid var(--cb);border-radius:4px;padding:0 12px;background:#fff}
+.box details{padding-top:12px}.box summary{font-weight:500;cursor:pointer;min-height:30px}.box details p{font-size:14px}
+@media(prefers-reduced-motion:reduce){#spot,#spot::after,#tip.no{transition:none;animation:none}}
+/* экран МИС: размеры и цвета из темы mis.fe */
+.stage{position:relative;background:#fff;font-size:14px;flex:1;min-height:0;overflow:hidden}
+.mis{display:grid;grid-template-columns:auto minmax(0,1fr);height:100%}
+.side{border-right:1px solid #ebeced;padding:16px}
+.side i{width:40px;height:40px;border-radius:50%;background:rgba(0,66,105,.06);display:grid;place-items:center;color:#737882}
+.main{display:flex;flex-direction:column;min-height:0}
+.hd{display:flex;align-items:center;gap:32px;height:60px;padding:0 20px;border-bottom:1px solid var(--b);flex:none}
+.hd strong{font-size:18px;line-height:25px;font-weight:700}.hd nav{display:flex;gap:24px;flex:1}.hd nav button{border:0;background:none;padding:0;height:60px;font-size:16px;color:#00203399;white-space:nowrap}
+.hd nav .on{color:var(--t);box-shadow:inset 0 -2px var(--g)}
+.wk{display:flex;align-items:center;gap:10px;height:40px;border:0;border-radius:4px;padding:0 16px;background:var(--g);color:#fff;font-size:16px}
+.who{display:flex;align-items:center;gap:12px;line-height:1.35;font-size:16px;white-space:nowrap}.who u{width:40px;height:40px;border-radius:50%;background:#56b9f2;color:#fff;display:grid;place-items:center;text-decoration:none;font-size:14px}.who small{color:var(--grey);font-size:14px;display:block}.who .i{color:#00385ccc;margin-left:8px}
+.work{flex:1;display:flex;min-height:0}
+.sch{width:374px;flex:none;border-right:1px solid #ddd;display:flex;flex-direction:column}
+.tags{display:flex;gap:8px;padding:16px 16px 16px 0;border-bottom:1px solid #ddd;align-items:center}
+.tags .pn{width:62px;flex:none;border:0;background:none;color:var(--grey);display:grid;place-items:center;padding:0;height:24px;margin-right:-8px}
+.tags .tg{border:1px solid var(--c);color:var(--c);background:#fff;border-radius:4px;height:24px;padding:0 8px;font-size:12px;line-height:22px;white-space:nowrap}
+.tags .on,.tags .tg:hover{background:var(--c);color:#fff}
+.day{height:64px;padding:6px 16px;border-bottom:1px solid #ddd;font-weight:500;flex:none}.day b{font-size:16px;font-weight:500;display:flex;align-items:center;gap:12px;height:32px}.day b .i{color:var(--grey)}.day span{color:var(--grey);display:block;line-height:20px}
+.cal{flex:1;overflow-y:auto;position:relative;scrollbar-color:#0042693d #fff}
+.hours{position:relative;height:1296px}
+.hr{position:absolute;left:0;right:0;height:144px;border-bottom:1px solid #ddd;padding:16px 12px}
+.mark{position:absolute;left:0;width:3px}
+.ev{position:absolute;left:64px;right:4px;border:1px solid rgba(51,53,90,.1);box-shadow:0 1px 2px rgba(0,0,0,.4);border-radius:4px;padding:16px;text-align:left;display:flex;flex-direction:column;overflow:hidden}
+.ev.dim{opacity:.5}.ev.sel{outline:2px solid var(--g);outline-offset:0}.ev:hover{filter:brightness(.95)}
+.ev>div{display:flex;gap:16px;flex:1}.ic{display:grid;gap:4px;align-content:start}.ic i{width:20px;height:20px;border-radius:4px;font:500 11px/18px Inter,Arial,sans-serif;text-align:center;border:1px solid #dfdfe1}
+.ic .s{background:var(--g);border:0;color:#fff;display:grid;place-items:center}.ic .d{border-color:var(--g);color:var(--g)}
+.ev .in{flex:1;display:flex;flex-direction:column;gap:8px}.ev b{font-weight:500;line-height:21px;display:flex;gap:4px}.ev b span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:216px}.ev em{font-style:normal;font-size:12px;line-height:18px;border-radius:4px;padding:6px;align-self:start}
+.ev .tm{font-size:12px;line-height:18px;color:rgba(30,29,34,.62);display:flex;justify-content:space-between}
+.con{flex:1;overflow-y:auto;background:#f2f4f5;scrollbar-color:#0042693d #fff}
+.ct{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--b);font-size:16px;font-weight:500}
+.kv{display:grid;gap:8px}.kv li{display:flex;justify-content:space-between;gap:16px}.kv li>:first-child{color:var(--grey)}.kv li>:last-child{text-align:right}
+.empty{padding:28px 16px;color:var(--grey);text-align:center;border:1px solid var(--b);border-radius:12px;margin:0 16px 16px}
+/* сводка врача */
+.dash{background:#fff;min-height:100%;display:flex;flex-direction:column;gap:14px;padding:16px;container-type:inline-size}
+.top{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.top h2{font-size:18px;line-height:27px;font-weight:600}.top span{font-weight:500;color:#525866;background:#f7f8fa;border:1px solid var(--b);border-radius:6px;padding:2px 10px}.top button{margin-left:auto;border:0;background:none;color:var(--grey);height:32px;display:flex;align-items:center;gap:10px;padding:0 12px}
+.gr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 12px;align-items:start}
+.k{grid-column:span 4;container-type:inline-size;border:1px solid var(--b);border-radius:8px;height:60px;display:flex;align-items:center;position:relative;padding:0 12px 6px 2px;gap:12px;white-space:nowrap}.k:hover,.bl:hover{border-color:#d1dae7}
+.k h3{font-size:14px;font-weight:500;margin-left:-6px}.k>.i,.bh>.i:first-child{color:var(--grey)}.k>.i{margin:0 1px}.k b{font-size:16px;font-weight:600}.k .pt{flex:1;display:none;text-align:right;color:#525866;overflow:hidden;text-overflow:ellipsis}
+.k .cd{margin-left:auto;font-weight:500;padding:2px 10px;border-radius:12px;background:#2bb67333;color:#146c43;font-variant-numeric:tabular-nums}.k .pr{flex:1;display:flex;gap:2px;height:8px;min-width:16px;border-radius:3px;overflow:hidden;background:#f7f8fa}.k .pr i{border-radius:2px}
+.k::after,.bl.op::after{content:"";position:absolute;bottom:2px;left:50%;width:28px;height:2px;margin-left:-14px;border-radius:2px;background:#d1dae7b3}
+.bl{grid-column:span 12;border:1px solid var(--b);border-radius:8px;overflow:hidden;position:relative}.bl.h{grid-column:span 6}
+.bh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 16px;background:#f7f8fa;min-height:45px}.op .bh{border-bottom:1px solid var(--b)}.bh>.i:first-child{margin:0 4px}.bh h3{font-size:16px;font-weight:600}
+.bh .mt{font-weight:500;padding:2px 10px;border-radius:6px;white-space:nowrap;background:#2bb67333;border:1px solid #2bb67373;color:#146c43}.bh .mt+.mt{background:#4aa8e824;border-color:#4aa8e859;color:#1565a8}
+.bh .rt{margin-left:auto;display:flex;align-items:center;gap:8px}.bh .rt>button{border:0;background:none;color:var(--grey);padding:4px}
+.sgm{display:inline-flex;gap:2px;padding:2px;background:#fff;border:1px solid var(--b);border-radius:6px}.sgm button{font-size:12px;line-height:18px;padding:3px 8px;border:1px solid transparent;border-radius:4px;background:none;color:#525866;display:flex;gap:4px;align-items:center;white-space:nowrap}.sgm .on{background:#2bb67333;border-color:#2bb67373;color:#146c43}
+.tb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 8px;padding:6px 12px;border-bottom:1px solid var(--b)}.tb p{display:flex;flex-wrap:wrap;gap:4px}.tb p button{font-size:12px;line-height:18px;display:inline-flex;gap:4px;padding:3px 7px;border:1px solid var(--b);border-radius:14px;background:#f7f8fa;color:#525866;white-space:nowrap}.tb p b{padding:0 4px;border-radius:8px;background:#fff}.tb p .on{background:#2bb67333;border-color:var(--g);color:#146c43}
+.fk{height:32px;border:2px solid var(--cb);border-radius:4px;background:#fff;color:#00203359;padding:0 8px;display:flex;align-items:center;gap:8px;text-align:left}.tb .fk{width:216px}.fk .i{color:#00385c99}
+.tw{height:276px;overflow:auto;scrollbar-width:thin}.tw>div{display:grid;grid-template-columns:minmax(225px,1fr) minmax(146px,152px) minmax(148px,172px) minmax(72px,78px) minmax(185px,250px) minmax(134px,144px) minmax(144px,148px);min-width:1054px;border-bottom:1px solid var(--b);align-items:center}.tw>div>div{padding:10px 12px;overflow:hidden}
+.tw .th{background:#f7f7f8;font-size:12px;font-weight:700;color:var(--grey);text-transform:uppercase;line-height:18px}.tw .nm1{display:flex;gap:6px;align-items:center;max-width:100%}.tw .nm1 b,.tw .pl1{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tw .pl1{font-weight:400}
+.tw small{font-size:12px;line-height:18px;color:var(--grey);display:block}.tw em{font:400 12px/18px Inter,Arial,sans-serif;padding:1px 6px;border-radius:4px;background:#f7f8fa;color:#525866;white-space:nowrap;display:inline-block}.tw em.n{background:#4aa8e826;color:#1565a8}.tw em.py{border:1px solid var(--b)}
+.tw .bg{font-size:10px;font-weight:600;letter-spacing:.05em;line-height:20px;text-transform:uppercase;padding:0 4px;border-radius:4px;background:#35b5ff1a;color:#1592d8;white-space:nowrap}.tw .sgs{display:flex;gap:3px;margin-top:7px;max-width:112px}.tw .sgs i{flex:1;height:4px;border-radius:2px;background:var(--b)}
+.tw .go1{font-weight:500;padding:4px 8px;border:1px solid #2bb67373;border-radius:6px;background:#fff;color:#146c43;white-space:nowrap}.tw .go1:hover{background:#2bb67333}
+.bb{height:220px;overflow:auto;padding:16px}.bb .empty{margin:0;height:130px;display:grid;place-items:center}.bb .fr{display:flex;gap:16px;margin-bottom:8px}.bb .fr .fk{flex:1}.bb .fr button+button{width:32px;height:32px;border:2px solid var(--g);border-radius:4px;background:#fff;color:var(--g);display:grid;place-items:center;padding:0}
+.bb li{display:flex;gap:8px;align-items:center;padding:6px 4px;color:var(--ink)}.bb li::before{content:"";width:16px;height:16px;flex:none;border:2px solid var(--cb);border-radius:4px}
+@container(min-width:420px){.k .pt{display:block}.k .cd{margin-left:0}}
+@container(min-width:242px) and (max-width:315px){.k h3{font-size:13px}.k .cd{font-size:12px;padding:2px 6px}}
+@container(max-width:680px){.bl,.bl.h{grid-column:span 12}.k{grid-column:span 6}}@container(max-width:460px){.k{grid-column:span 12}}
+/* поправки по живой странице */
+.side i{width:60px;height:48px;border-radius:99px}.hd{padding:0 24px}.hd nav{gap:16px}.who u{width:32px;height:32px;font-size:12px}.who small{font-size:12px}
+.day{padding:6px 16px;margin-left:62px;border-left:1px solid #ddd}.hours::before{content:"";position:absolute;inset:0 0 0 62px;border-left:1px solid #ddd;background:repeating-linear-gradient(#fff 0 35px,#f7f7f7 35px 36px)}.hr{border-bottom-color:#ddd;font-size:16px}
+.ic .w{background:#ff6eb3;border:0;color:#fff;display:grid;place-items:center}.ev .tm{padding-bottom:3px}
+.sl>button{border-width:2px}
+/* карточка записи */
+.ph{background:#fff;padding:24px 24px 0;border-bottom:1px solid var(--b)}
+.ph .r{display:flex;gap:16px;align-items:center;justify-content:space-between}.ph h2{font-size:20px;line-height:1.5;font-weight:600}.ph .nm{display:flex;gap:16px;align-items:center}.ph .nm p{color:var(--grey)}
+.sq{width:32px;height:32px;border:1px solid var(--b);background:#fff;border-radius:4px;color:var(--grey);padding:0;flex:none;display:grid;place-items:center}.sq.cl{border:0}
+.bs{display:flex;gap:16px;flex:none}
+.bt{border:0;border-radius:4px;min-height:40px;padding:0 16px;font-size:16px;line-height:24px;background:var(--g);color:#fff;white-space:nowrap}.bt:not(:disabled):hover{background:#00964d}
+.bt.p2{background:#fff;color:var(--g);border:2px solid var(--g)}.bt.p2:hover{background:#fff!important;color:#3ed18a;border-color:#3ed18a}
+.bt:disabled{background:rgba(0,66,105,.07);color:rgba(0,32,51,.42);cursor:not-allowed}
+.tabs{display:flex;gap:16px;overflow-x:auto;margin-top:16px;padding:0 4px}
+.tabs button{flex:none;border:0;background:none;padding:0;height:40px;font-size:16px;white-space:nowrap;color:var(--grey)}.tabs .on{color:var(--t);box-shadow:inset 0 -2px var(--g)}.tabs button:hover{color:var(--t)}
+.cols{display:flex;background:#fff;min-height:calc(100% - 135px)}.cols>:first-child{flex:792 1 0;max-width:792px}.cols>:last-child{flex:658 1 0;border-left:1px solid var(--b)}
+.cols .ct{height:64px;padding:0 16px}.cols .ct>span{white-space:nowrap;display:flex;align-items:center;gap:8px}.cols .ct .i{color:var(--grey)}
+.sws{display:flex;gap:8px 12px;font-weight:400}@media(min-width:801px) and (max-width:1500px){.cols .sws .sw{font-size:14px;gap:6px}.cols .ff{gap:4px}}
+.teeth{overflow-x:auto;padding:12px 16px 16px;display:grid;gap:8px;scrollbar-width:thin}.teeth div{display:flex;gap:8px;width:max-content}.teeth i{width:40px;height:40px;border-radius:4px;background:rgba(235,236,238,.5);font:14px/40px Inter,Arial,sans-serif;text-align:center;border:1px solid transparent;line-height:38px}.teeth i.p{border-color:rgba(255,147,21,.4);background:rgba(255,147,21,.16)}
+.big .teeth{padding:32px 32px 16px}
+.inf{padding:16px}.inf header{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--b);margin-bottom:12px;font-size:18px;font-weight:600}.inf .kv{gap:12px}
+.st{color:#ff9315;border:1px solid #ff9315;border-radius:4px;padding:6px 8px;font-size:14px;line-height:21px;font-weight:400}
+.ff{display:flex;gap:8px}.ff i,.sg{font:400 14px/28px Inter,Arial,sans-serif;border-radius:4px;padding:0 8px;background:#f2f4f4;white-space:nowrap}.sg.o{color:#c96a00;background:rgba(255,147,21,.12)}.sg.g{color:#1b8f57;background:rgba(43,182,115,.12)}
+.al{padding:8px 16px;display:grid;gap:16px}.al li{display:flex;align-items:center;gap:12px}.al li::before{content:"";width:4px;height:40px;border-radius:8px;background:#9ad0f5;flex:none}.al p{flex:1;font-weight:500}.al small{display:block;font-size:12px;font-weight:400;color:var(--grey);line-height:18px}
+/* планы */
+.pls{background:#fff;min-height:calc(100% - 135px)}.pls>p{padding:20px;border-bottom:1px solid var(--b);color:var(--grey)}
+.plan{position:relative;padding:20px;display:grid;gap:8px}.plan::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#9ad0f5}.plan>div{display:flex;justify-content:space-between;gap:12px;align-items:center}.plan b{font-weight:500;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.plan b em{font:400 12px/18px Inter,Arial,sans-serif;background:#9ad0f5;border-radius:4px;padding:0 8px}.plan small{font-size:12px;color:var(--grey)}
+.chip{font-size:12px;line-height:18px;border-radius:4px;padding:0 8px 0 4px;background:color-mix(in srgb,var(--c) 16%,#fff);display:inline-flex;gap:4px;align-items:center;white-space:nowrap;flex:none}.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+/* окно «Начать прием» */
+.ov{position:fixed;inset:48px 0 0;background:rgba(0,0,0,.6);z-index:5;display:flex;align-items:safe center;justify-content:center;padding:20px 16px;overflow-y:auto}
+.md{background:#fff;width:min(1024px,90%);border-radius:4px;box-shadow:0 8px 24px #00203329;margin:auto;font-size:16px}
+.md header{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:rgba(0,32,51,.05);padding:20px 56px 20px 20px;font-size:18px;line-height:22px;color:var(--grey);position:relative}.md header b{color:var(--t);font-weight:600}
+.md header button{position:absolute;right:16px;top:14px;width:32px;height:32px;border:0;background:none;color:var(--grey);display:grid;place-items:center;padding:0}
+.md .bd{padding:20px;display:grid;gap:24px}
+.cons{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.cons p{font-size:20px;font-weight:600}.cons .sp{border-radius:4px;padding:4px 12px;line-height:32px}.cons .sp+.sp{background:rgba(218,255,246,.8);margin-left:-4px}
+.push{margin-left:auto}
+.sw{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:0;min-height:32px;color:var(--ink);font-size:16px;white-space:nowrap}.sw::before{content:"";width:32px;height:20px;border-radius:10px;border:2px solid var(--cb);background:radial-gradient(circle at 9px 8px,rgba(0,66,105,.28) 5.5px,#0000 6px)}
+.sw[aria-checked=true]::before{border-color:var(--g);background:radial-gradient(circle at 20px 8px,#fff 5.5px,#0000 6px) var(--g)}
+.as{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end}.as .sw{min-height:40px}
+.sl{position:relative;width:min(380px,100%)}.sl.w{width:min(560px,100%)}.sl>label,.lb{display:block;color:var(--grey);margin-bottom:6px}.lb{color:rgba(0,32,51,.6);margin-bottom:8px}.lb s{color:#eb3333;text-decoration:none}
+.sl>button{width:100%;height:40px;border:1px solid var(--cb);border-radius:4px;background:#fff;text-align:left;padding:0 36px 0 12px;position:relative;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sl>button:hover{border-color:rgba(0,66,105,.52)}.sl>button[aria-expanded=true]{border-color:#3ed18a}.sl>button::after{content:"";position:absolute;right:14px;top:17px;border:5px solid transparent;border-top-color:#00385ccc}.sl>button[aria-expanded=true]::after{top:11px;border-color:transparent transparent #00385ccc}
+.sl>button.no{color:rgba(0,32,51,.5)}.sl>button:disabled{background:rgba(0,66,105,.07);border-color:transparent;color:rgba(0,32,51,.35);cursor:not-allowed}
+.dd{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#fff;border-radius:4px;box-shadow:0 4px 16px #00203333;z-index:4;padding:4px 0;max-height:min(360px,50vh);overflow-y:auto}
+.dd button{display:block;width:100%;border:0;background:none;text-align:left;padding:8px 12px;min-height:40px;border-left:2px solid transparent}.dd button:hover{background:#f2f4f4;border-left-color:var(--g)}.dd .empty{border:0;margin:0;padding:14px}
+.dd span{display:flex;justify-content:space-between;gap:12px;font-size:14px;align-items:center}.dd span b{font-weight:500}.dd span+span{margin-top:4px}.dd small{font-size:12px;color:var(--grey)}
+.rg{display:flex;gap:24px}.rd{display:flex;align-items:center;gap:8px;border:0;background:none;min-height:24px;padding:0;font-size:14px;color:var(--ink)}.rd::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--cb)}.rd[aria-checked=true]::before{border-color:var(--g);background:radial-gradient(circle,var(--g) 3.2px,#0000 3.8px)}.rd:disabled{color:rgba(0,32,51,.4);cursor:not-allowed}.rd:disabled::before{border-color:transparent;background:rgba(0,66,105,.07)}
+.pi{display:grid;gap:8px;font-size:14px}.pol{background:#f7f8fa;border-radius:8px;padding:16px 20px;display:grid;gap:16px}.pol b{font-size:18px;font-weight:600;line-height:27px}.pol div{display:grid;grid-template-columns:174px 1fr;gap:50px}.pol span{color:var(--grey)}
+.cm{background:#f7f8fa;border-radius:8px;padding:16px 20px;color:var(--grey);display:grid;grid-template-columns:minmax(150px,25%) 1fr;gap:12px}.cm b{color:var(--t);font-weight:400}
+.md footer{display:flex;justify-content:flex-end;gap:16px;padding:20px;border-top:1px solid var(--b)}
+/* экран приёма */
+.tr{padding:24px 32px 0;background:#fff;margin-bottom:16px}.tr .h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:20px;font-weight:500}.tr .h .bdg{background:#ff8f00;color:#fff;font-size:12px;font-weight:600;letter-spacing:.05em;line-height:20px;border-radius:4px;padding:0 6px}.tr>p{color:var(--grey);padding-bottom:8px;border-bottom:1px solid var(--b)}
+.nv{display:flex;gap:24px;overflow-x:auto;padding:16px 0 0}.nv button{flex:none;border:0;background:none;padding:0 0 6px;font-size:16px;line-height:22px;white-space:nowrap;min-height:34px;color:var(--grey);display:flex;align-items:center}.nv .dn1{color:var(--t)}.nv .cur{color:var(--g)}.nv .off{opacity:.55;cursor:not-allowed}
+.scr{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:16px;padding:0 20px 16px;align-items:start}.scr>section,.one{background:#fff;border-radius:8px}.scr .hl{display:grid;gap:16px}.scr .hl>*{background:#fff;border-radius:8px}.scr .ft{padding:20px;text-align:right}
+.big{min-height:420px}.big .sws{padding:0 32px 16px}.big h3{font-size:18px;font-weight:600;padding:8px 32px 0}
+.one{margin:0 20px 16px;min-height:420px;display:flex;flex-direction:column}.one .ft{margin-top:auto;padding:20px;border-top:1px solid var(--b);display:flex;justify-content:flex-end;gap:16px}
+.out{margin:16px 32px;padding:14px 16px;border:1px dashed #a9afb8;border-radius:8px;color:var(--grey)}.one .out{margin:20px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:4px;padding:12px 18px;z-index:9;width:max-content;max-width:90%}
+@media(max-width:1279px){.who div{display:none}.sch{width:330px}.cols{flex-direction:column}.cols>:first-child{max-width:none}.cols>:first-child,.cols>:last-child{flex:none;border-left:0}.cols>:last-child{border-top:1px solid var(--b)}.tags{gap:5px}.tags .tg{padding:0 5px}.ph .r{flex-wrap:wrap}}
+@media(max-width:800px){.stage{overflow-y:auto}.mis{height:auto;grid-template-columns:minmax(0,1fr)}.side{display:none}.hd{height:auto;flex-wrap:wrap;padding:8px 16px;gap:4px 16px}.hd nav{order:3;flex-basis:100%}.hd nav button{height:36px}.wk{margin-left:auto}.work{flex-direction:column}.sch{width:100%;border-right:0;border-bottom:8px solid #f2f4f5}.cal{flex:none;height:340px}.con{flex:none;overflow:visible}.tags{gap:8px}.scr{grid-template-columns:minmax(0,1fr);padding:0 12px 16px}.push{margin-left:0}.one .bt{white-space:normal;padding:8px 12px}.bs{width:100%}.bs .bt{flex:1}.ov{padding:12px 8px}.md{width:100%}.ph{padding:16px 16px 0}.tr{padding:16px 16px 0}.pol div,.cm{grid-template-columns:1fr;gap:2px}.cm{padding:12px 16px}.cols .ct{height:auto;flex-wrap:wrap;padding:12px 16px}.sws{flex-wrap:wrap}.big .teeth{padding:16px}.big h3,.big .sws{padding-left:16px}.out{margin:16px}}
+@media(max-width:800px){.hd{padding:8px 16px}.tb .fk{width:100%}}
+/* экраны начатого приёма по живым страницам */
+.mis.in .wk{background:rgba(0,66,105,.07);color:rgba(0,32,51,.26)}.mis.in .hd nav .on{color:var(--grey);border-color:transparent;box-shadow:none}.mis.in .hd nav .on::after{display:none}
+.con:has(>.pg){display:flex;flex-direction:column}.pg{flex:1 0 auto;display:flex;flex-direction:column}
+@media(min-width:1500px){.nv button{padding-right:24px}}
+.nv .dn1{color:#000}
+.dx{display:flex;gap:14px;padding:32px 32px 0}.dx .teeth{padding:0 0 4px}.dx .teeth i{width:46px;height:46px;font:16px/18px Inter,Arial,sans-serif;padding-top:7px}.dx .teeth i::after{content:"-";display:block;font-size:12px;line-height:12px;color:var(--grey)}.big .dx .sws{padding:0;flex-direction:column;gap:23px;padding-top:6px}.dx .sw{font-size:14px;white-space:normal;text-align:left;max-width:115px}.dx .sw::before{flex:none}
+.lg{display:flex;flex-wrap:wrap;gap:8px;padding:20px 52px;font-size:12px;line-height:18px;color:var(--grey)}.lg b{font-weight:500}
+.mk{display:grid;grid-template-columns:repeat(4,minmax(0,200px));gap:16px;padding:0 32px 16px}.mk button,.pt1 button{border:2px solid;border-radius:60px;background:#fff;font-size:16px;font-weight:500;min-height:40px;padding:4px 8px}
+.pt1{display:flex;flex-wrap:wrap;gap:16px;padding:16px 32px 24px}.pt1 button{border-color:#a5a5a7;color:var(--t);min-height:48px;padding:4px 20px;text-align:left}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 12px}.dh b{font-size:18px;font-weight:600}.dh span{font-size:14px;color:rgba(0,32,51,.26);padding:0 12px}.hl .dl{min-height:300px}.dl p{padding:0 20px 20px;font-size:14px;color:var(--grey)}
+.wt{background:#fff;border-radius:8px;margin:0 20px 16px;flex:1;display:flex;flex-direction:column;min-height:340px;min-width:0}
+.pt2{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 15px 12px 20px}.pt2>span{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:16px;margin-right:auto}.pt2 em{font:600 10px/20px Inter,Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:0 4px;color:#525866;background:rgba(116,120,131,.1)}
+.bo{border:1px solid var(--g);color:var(--g);background:#fff;border-radius:4px;min-height:32px;padding:0 12px;font-size:14px}.bo.xs{min-height:24px;padding:0 10px;font-size:12px}
+.sv{overflow:auto;scrollbar-width:thin}.sv table{border-collapse:collapse;font-size:14px;min-width:100%;table-layout:fixed}.sv th{font-size:12px;font-weight:700;color:var(--grey);text-align:left;height:48px;padding:0 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sv td{height:64px;padding:0 8px;border-top:1px solid var(--b);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sv.pn thead{background:#f7f7f8}.sv.pn th{text-transform:uppercase}.sv.pn th:first-child,.sv.pn tr.r td:first-child{padding-left:50px}.sv tr.r td:first-child{border-right:1px solid var(--b)}.sv .g td{height:50px;font-weight:700;padding-left:22px}.sv .g .i{color:var(--grey);margin-right:10px;vertical-align:middle}.sv .g.p td{font-weight:400;padding-left:34px}.sv .bo{margin-left:8px}
+.sv .qt{display:inline-flex;align-items:center;justify-content:space-between;width:88px;height:32px;border:1px solid var(--b);border-radius:4px;padding:0 9px;color:var(--grey)}.sv .qt b{font-weight:400;color:#000}
+.sv.pl{margin:0 20px}.sv.pl th,.sv.pl td{padding:0 12px}.ck{width:20px;height:20px;border:2px solid var(--cb);border-radius:4px;background:#fff;padding:0;vertical-align:middle;margin-right:14px;color:#fff;display:inline-grid;place-items:center}.ck[aria-checked=true]{background:var(--g);border-color:var(--g)}.sv tr.k1 td{background:#eaf7f1}.no1{color:#ff9315}.no2{color:#c261ea}
+.sh{padding:32px 32px 20px}.sh h3{font-size:18px;font-weight:600}.sh p{font-size:12px;line-height:18px;font-weight:700;color:var(--grey);margin-top:4px}
+.fb{background:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:20px;margin-top:auto}.wt .fb{border-top:1px solid var(--b);border-radius:0 0 8px 8px}.fb .fs{display:flex;gap:16px;align-items:center;font-size:14px;margin-right:auto}.fb .fs i{font-style:normal;border-radius:4px;padding:0 12px;line-height:32px}.fb .fs i.on{background:var(--g);color:#fff}
+.fb .bt:disabled{background:rgba(0,66,105,.07);color:rgba(0,32,51,.26)}
+.nop{flex:1;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;font-size:18px;font-weight:500;text-align:center}.nop .bt{min-height:32px;font-size:14px;display:flex;align-items:center;gap:8px}
+@media(min-width:1500px){.scr{grid-template-columns:minmax(0,1fr) 400px}}
+.sv .g .i{display:inline-block}
+@media(min-width:801px) and (max-width:1500px){.dx .teeth i{width:40px;height:42px;font-size:14px;padding-top:5px}}
+@media(max-width:1500px){.dx{flex-wrap:wrap;gap:12px}.big .dx .sws{flex-direction:row}.dx .sw{max-width:none}.big .dx .teeth{min-width:0;max-width:100%}}
+@media(max-width:800px){.dx{padding:16px 16px 0}.lg{padding:12px 16px}.mk{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 16px 16px}.mk button{font-size:14px}.pt1{padding:12px 16px 20px;gap:8px}.wt{margin:0 12px 16px}.hl .dl{min-height:0}.sh{padding:16px}.sv.pl{margin:0 8px}.fb{padding:12px 16px}.fb .bt{flex:1 1 auto;white-space:normal;padding:6px 12px}.fb .fs{flex-basis:100%}}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}.box a.lnk{color:#1b8f57;text-underline-offset:3px}.nxt{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:20px!important;padding-top:14px;border-top:1px solid var(--b)}.box a.btn{margin:20px 8px 0 0}@media(max-width:800px){.bar p{flex-basis:100%}}
+</style></head><body>
+<script src="kurs.js"></script>
+<div id="app"></div><div id="spot" hidden></div><div id="tip" role="dialog" aria-live="polite" hidden></div><div id="dlg" hidden></div>
+<script>{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=new Date(),D=new Intl.DateTimeFormat('ru',{day:'2-digit',month:'2-digit',year:'numeric'}).format(today);
+const longD=today.toLocaleDateString('ru',{day:'numeric',month:'long',year:'numeric'}).replace(/\s?г\.$/,'')+' г.';
+const dayD=today.toLocaleDateString('ru',{weekday:'short'})+', '+today.toLocaleDateString('ru',{day:'2-digit',month:'short'});
+const ago=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return new Intl.DateTimeFormat('ru',{day:'2-digit',month:'2-digit',year:'numeric'}).format(d)};
+const age=b=>{const[d,m,y]=b.split('.').map(Number);return today.getFullYear()-y-((today.getMonth()+1)*100+today.getDate()<m*100+d?1:0)};
+const yrs=n=>n%10==1&&n%100!=11?'год':n%10>1&&n%10<5&&(n%100<10||n%100>20)?'года':'лет';
+const mins=t=>{const[h,m]=t.split(':');return h*60+ +m},hm=n=>String(n/60|0).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+const A=[
+{id:48209,t:'09:00',d:60,fio:'Соколова Мария Сергеевна',b:'14.03.1965',init:1,pay:0,why:'Консультация терапевта',c:'#9ad0f5',com:'-',tid:31074,plans:[],hist:[]},
+{id:48210,t:'10:00',d:60,fio:'Соколова Марина Игоревна',b:'02.06.1992',init:1,pay:0,why:'Первичная консультация',c:'#ffe27a',com:'Аллергия на лидокаин',tid:31075,plans:[],hist:[]},
+{id:48211,t:'11:00',d:60,fio:'Кузнецов Павел Андреевич',b:'19.09.1974',init:0,pay:0,why:'Лечение зубов взрослым',c:'#f382ee',com:'Второй визит по лечению кариеса',tid:31076,hist:[14],plans:[{id:101,n:'Лечение кариеса',sv:[['Лечение кариеса, 2 поверхности','У-1204','Терапия',12600],['Анестезия инфильтрационная','У-1101','Терапия',1300],['Полирование пломбы','У-1230','Терапия',4500]],z:'36',dg:'К02.1 Кариес дентина',s:1,sum:18400,d:ago(14)},{id:102,n:'Коронка на зуб 46',s:0,sum:42000,d:ago(9)}]},
+{id:48212,t:'12:15',d:60,fio:'Ибрагимова Лейла Рустамовна',b:'27.01.1997',init:1,pay:1,why:'Острая боль',c:'#f7b7b2',com:'Полис СК «Пример», гарантийное письмо №118',sk:'Согласован приём терапевта',tid:31077,plans:[],hist:[],pol:[{id:1,co:'СК «Образец»',n:'ОБР-000451',e:'31.12.'+(today.getFullYear()+1),pr:'Базовая'},{id:2,co:'СК «Пример»',n:'ПРМ-770218',e:'30.06.'+(today.getFullYear()+1),pr:'Стоматология Плюс'}],gl:[{id:97,p:2,d:ago(40)},{id:118,p:2,d:ago(3)}]},
+{id:48213,t:'15:00',d:60,fio:'Громов Илья Сергеевич',b:'08.11.1985',init:0,pay:0,why:'Лечение зубов взрослым',c:'#f382ee',com:'Пациент обдумал план, готов начать',tid:31078,hist:[6],plans:[{id:103,n:'Лечение пульпита',sv:[['Лечение пульпита, 2 канала','У-1310','Терапия',19800],['Анестезия проводниковая','У-1102','Терапия',1600],['Пломба после лечения каналов','У-1215','Терапия',5500]],z:'25',dg:'К04.03 Пульпит хронический',s:0,sum:26900,d:ago(6)}]},
+{id:48214,t:'16:30',d:60,fio:'Белова Анна Олеговна',w:1,b:'30.04.2001',init:1,pay:0,why:'Осмотр',c:'#d9c6f2',com:'-',tid:31079,plans:[],hist:[]}];
+const AS=[{id:1,n:'Ким Алина Олеговна'},{id:2,n:'Лебедев Артём Юрьевич'}],PS=[['Не утвержден','#747883'],['Не выполнен','#FF9315']];
+const by=i=>A.find(a=>a.id==i),sum=n=>n.toLocaleString('ru')+' ₽';
+// шаги тура: t цель, h что сделать, w зачем; i=шаг с кнопкой «Дальше»; x=только для подсказок в проверке
+const ev=(id,h,w)=>({t:'ev'+id,h,w,ok:s=>s.open==id||s.tr==id});
+const info=(t,h,w,b)=>({i:1,t,h,w,b});
+const press=w=>({t:'go',h:'Нажмите «Начать прием»',w,ok:s=>s.modal||s.tr});
+const secOff={x:1,t:'sec',h:'Выключите «Текущее лечение»',w:'Это первый приём, готового плана нет.',ok:s=>s.tr||!s.f.sec};
+const secOn=w=>({t:'sec',h:'Включите «Текущее лечение»',w,ok:s=>s.tr||s.f.sec});
+const pay=p=>({x:1,t:'pay'+p,h:`Верните оплату «${p?'ДМС':'Наличные'}»`,w:'Так указано в задании.',ok:s=>s.tr||s.f.pay==p});
+const pick=(k,id,key,h,w,h2,w2)=>[{t:k,h,w,ok:s=>s.tr||s.sel==k||s.f[key]==id},{t:`o-${k}-${id}`,h:h2,w:w2,ok:s=>s.tr||s.f[key]==id}];
+const asst=(id,w)=>pick('asst',id,'as','Откройте список ассистентов',w||'Без этого поля кнопка «Начать» останется серой.','Выберите: '+AS[id-1].n.split(' ').slice(0,2).join(' '),'В списке только те, кто сегодня в вашей смене.');
+const fin=w=>({t:'fin',h:'Нажмите «Начать»',w,ok:s=>!!s.tr});
+const M=[
+{a:48210,now:'09:55',n:'Первичный приём',btn:'Начать',intro:'Сейчас 09:55. На 10:00 записана Соколова Марина, она у вас впервые. Платит наличными, помогает ассистент Ким Алина.',
+ want:{sec:0,as:1,pay:0},land:'diagnoses',
+ st:[ev(48210,'Нажмите на пациентку','Это расписание на сегодня. Выше записана почти тёзка, поэтому сверяйте имя и время.'),
+ info('com','Прочитайте комментарий','Здесь оператор пишет важное. У пациентки аллергия на лидокаин.'),
+ press('Откроется окно, где задают условия приёма.'),
+ secOff,pay(0),
+ info('sec','Этот переключатель не трогайте','«Текущее лечение» включают, когда план лечения уже есть. Пациентка пришла впервые.'),
+ ...asst(1),
+ info('pay0','Проверьте оплату','Система взяла её из записи: наличные. Всё верно, менять не нужно.'),
+ fin('Всё заполнено, кнопка стала активной.'),
+ info('ndiagnoses','Приём начат','Открылся первый этап, «Диагнозы». С него начинается любой первичный приём.')]},
+{a:48211,now:'10:58',n:'Повторный приём по плану',btn:'Продолжить',intro:'Сейчас 10:58. На 11:00 записан Кузнецов Павел. Вы лечите ему кариес по утверждённому плану. Наличные, ассистента сегодня нет.',
+ want:{sec:1,plan:101,no:1,pay:0},land:'services',
+ st:[ev(48211,'Нажмите на пациента','Буква «В» на карточке означает, что пациент повторный.'),press('Окно то же, но заполняется иначе.'),
+ secOn('Пациент продолжает лечение, план у него уже есть. Появится поле для выбора плана.'),pay(0),
+ ...pick('plan',101,'plan','Откройте список планов','Нужно указать, по какому плану идёт приём.','Выберите «Лечение кариеса»','«Не выполнен» значит, что план утверждён и лечение идёт. «Не утвержден» значит, что его ещё не приняли.'),
+ {t:'noas',h:'Включите «Без ассистента»',w:'Ассистента нет. Если это не отметить, «Начать» не сработает.',ok:s=>s.tr||s.f.no},
+ fin('План выбран, ассистент не нужен.'),
+ info('nserv','Сразу открылись «Услуги»','План утверждён, поэтому заново ставить диагноз и составлять план не нужно.')]},
+{a:48212,now:'12:10',n:'Приём по ДМС',btn:'Продолжить',intro:'Сейчас 12:10. На 12:15 записана Ибрагимова Лейла, первый приём по ДМС. Полис и гарантийное письмо указаны в комментарии оператора. Помогает Лебедев Артём.',
+ want:{sec:0,as:2,pay:1,pol:2,gl:118},land:'diagnoses',
+ st:[ev(48212,'Нажмите на пациентку','Буква «Д» в зелёной рамке означает приём по ДМС.'),press('В окне появятся данные полиса.'),secOff,pay(1),
+ info('opc','Прочитайте комментарий оператора','Нужен полис СК «Пример» и письмо №118. А система подставила другую страховую.'),
+ ...pick('pol',2,'pol','Откройте список полисов','У пациентки их два, система всегда ставит первый.','Выберите СК «Пример»','Именно эту страховую указал оператор.'),
+ ...pick('gl',118,'gl','Откройте гарантийные письма','Поле появляется, если у полиса есть письма. Система не напомнит, если его пропустить.','Выберите письмо №118','Номер из комментария оператора.'),
+ ...asst(2,'Это поле обязательно и для ДМС.'),
+ fin('Полис, письмо и ассистент указаны верно.'),
+ info('dms','Приём идёт по ДМС','Эта метка видна на всех этапах приёма.')]},
+{a:48209,now:'13:30',n:'Отложенный приём',btn:'Продолжить',intro:'Сейчас 13:30. Утром вы начали приём Соколовой Марии, поставили диагноз и прервались. Теперь нужно к нему вернуться.',
+ land:'treatment_plans',
+ st:[{t:'fstop',h:'Нажмите «Отложен»',w:'Останутся яркими приёмы, которые начаты, но не завершены.',ok:s=>s.fl=='stop'||s.open==48209||s.tr},ev(48209,'Нажмите на пациентку','Соколова Мария, 09:00.'),{t:'go',h:'Нажмите «Продолжить прием»',w:'Приём уже начат, поэтому кнопка называется иначе. Заполнять ничего не придётся.',ok:s=>!!s.tr},
+ info('ntreatment_plans','Вы там, где остановились','Диагноз уже поставлен, поэтому открылся следующий этап, «Планы лечения». Плана ещё нет, МИС предлагает создать первый.')]},
+{a:48213,now:'14:56',n:'План ещё не утверждён',btn:'Продолжить',intro:'Сейчас 14:56. На 15:00 записан Громов Илья. В прошлый раз вы составили ему план «Лечение пульпита», он обещал подумать. Наличные, помогает Ким Алина.',
+ want:{sec:1,plan:103,as:1,pay:0},land:'treatment_plans',
+ st:[ev(48213,'Нажмите на пациента','Сначала проверим, утверждён ли его план.'),{g:1,t:'tplans',h:'Откройте «Планы лечения»',w:'Здесь все планы пациента и их статусы.',ok:s=>s.tab=='plans'||s.modal||s.tr},
+ info('pl103','Посмотрите на статус','«Не утвержден»: пациент ещё не согласился на этот план. Начать приём по нему всё равно можно.'),
+ press('Статус проверили, начинаем.'),secOn('План уже составлен, приём пойдёт по нему.'),pay(0),
+ ...pick('plan',103,'plan','Откройте список планов','Выберем план из прошлого приёма.','Выберите «Лечение пульпита»','Неутверждённые планы тоже есть в списке.'),
+ ...asst(1),fin('Всё заполнено.'),
+ info('nserv','«Услуги» пока закрыты','По неутверждённому плану лечить нельзя, поэтому открылись «Планы лечения».'),
+ info('acc','Сначала нужно принять план','На этом экране он отмечен как «Черновик». Когда пациент согласится, врач нажмёт эту кнопку, и «Услуги» откроются.')]}];
+const KEY='mis-trainer-start-v2';
+let P={mode:'learn',m:0,res:[],learn:[],name:'',err:0,hint:0};
+try{P={...P,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+{const h=+location.hash.slice(1);if(M[h-1])P={...P,mode:'learn',m:h-1,err:0,hint:0}}
+let S,lastT='',t0=Date.now();
+const form=a=>({sec:false,as:null,no:false,pay:a.pay,plan:null,pol:a.pol?a.pol[0].id:null,gl:null});
+const fresh=()=>{const s={open:null,tr:null,modal:false,sel:null,tab:'common',fl:'plan',seen:[],msg:'',show:false,win:false,dlg:'intro',started:{48209:{steps:1,stage:'treatment_plans'}},scr:null,toast:'',f:form(A[0])};
+ const at=mins(M[P.m].now);if(at>600)[48210,48211,48212].forEach((i,n)=>{if(i!=M[P.m].a&&mins(by(i).t)<at-5)s.started[i]={steps:0,stage:M[n].land,f:{...form(by(i)),...M[n].want}}});return s};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}};
+const steps=()=>M[P.m].st.filter(x=>P.mode=='learn'?!x.x:!x.i&&!x.g);
+const cur=()=>steps().findIndex((x,i)=>x.i?!S.seen.includes(i):!x.ok(S));
+const go=()=>{S=fresh();lastT='';t0=Date.now();save();draw()};
+const bad=t=>{if(P.mode=='learn')return;S.msg=t;P.err++;save()};
+const score=r=>Math.max(0,100-15*r.err-10*r.hint);
+function check(){ if(S.win||cur()>=0)return; S.win=true;S.show=false;
+ const r={err:P.err,hint:P.hint};if(P.mode=='exam')P.res[P.m]=r;else P.learn[P.m]=r;save()}
+// ---------- полоса сверху, карточки и тур
+const pct=()=>Math.round(P.res.reduce((s,r)=>s+(r?score(r):0),0)/5);
+function bar(){const L=P.mode=='learn',m=M[P.m];
+ return `<header class="bar">${L?`<p>Тренажёр «Начало приёма» <span>· ${P.m+1} из 5: ${m.n}</span></p>`:`<p>Проверка, ${P.m+1} из 5. <span>${m.intro} ${P.m==3?'Вернитесь к приёму.':'Начните приём.'}</span></p>`}${L?'':S.win?'<button class="btn" data-a="next">Дальше</button>':'<button class="btn" data-a="hint">Подсказка</button>'}<button class="btn alt" data-a="menu">Все задания</button>${KURS.home()}${S.msg?`<p class="er" role="alert">${S.msg}</p>`:''}${S.win&&!L?'<p class="er ok">Верно, приём начат.</p>':''}</header>`}
+function dialog(){const L=P.mode=='learn',m=M[P.m],d=S.dlg;if(!d)return'';
+ if(d=='intro')return `<div class="box" role="dialog" aria-modal="true">${P.m==0&&L?`<h1>Научимся начинать приём</h1><p>Перед вами копия экрана МИС. Нажимайте то, что подсвечено: подсказка рядом объяснит, что это и зачем.</p>`:`<h2>${L?m.n:'Проверка: '+m.n.toLowerCase()}</h2>`}<p>${m.intro}</p>${L?'':'<p>Теперь без подсветки. Подсказка снимает 10 баллов, ошибка 15.</p>'}<button class="btn" data-a="begin">${L?m.btn:'Начать'}</button></div>`;
+ if(d=='menu')return `<div class="box" role="dialog" aria-modal="true"><h2>Все задания</h2><ol>${M.map((x,k)=>`<li><button data-a="m:${k}">${x.n}<span>${P.learn[k]?'пройдено':k==P.m&&L?'сейчас':''}</span></button></li>`).join('')}<li><button data-a="exam">Проверить себя без подсказок<span>5 заданий</span></button></li></ol>
+ <details><summary>Памятка врачу</summary><p>Первый приём: «Текущее лечение» выключено, начинаем с диагнозов.</p><p>Приём по плану: «Текущее лечение» включено, план выбран. Утверждённый план ведёт в «Услуги», неутверждённый в «Планы лечения».</p><p>Ассистента нужно выбрать или отметить «Без ассистента».</p><p>При смене способа оплаты выбранный план сбрасывается.</p><p>При ДМС проверьте, тот ли полис подставлен, и выберите гарантийное письмо.</p><p>Приём на будущую дату начать нельзя.</p></details>
+ <details><summary>О тренажёре</summary><p>Пациенты, врачи, полисы и суммы вымышлены. Экран воссоздан по коду МИС и упрощён. С рабочей системой тренажёр не связан.</p></details>${KURS.near('nachalo-priema')}<button class="btn" data-a="shut">Вернуться</button></div>`;
+ if(L)return `<div class="box" role="dialog" aria-modal="true"><h2>Вы прошли все пять ситуаций</h2><p>Теперь попробуйте то же самое сами, без подсветки. В конце увидите оценку.</p>${KURS.next('nachalo-priema')}<button class="btn alt" data-a="exam">Проверить себя</button><button class="btn alt" data-a="m:0">Пройти ещё раз</button></div>`;
+ return `<div class="box" role="dialog" aria-modal="true"><div class="big">${pct()}</div><p>баллов из 100. ${pct()>=80?'Проверка пройдена.':'Для зачёта нужно 80. Повторите задания, где были ошибки.'}</p><ol>${M.map((x,k)=>{const q=P.res[k]||{err:0,hint:0};return `<li><div>${x.n}<span>${score(q)}${q.err||q.hint?` (ошибок ${q.err}, подсказок ${q.hint})`:''}</span></div></li>`}).join('')}</ol><label for="nm">Фамилия и имя</label><input id="nm" autocomplete="name" value="${esc(P.name)}"><button class="btn" data-a="copy">Скопировать результат</button><button class="btn alt" data-a="exam">Ещё раз</button><button class="btn alt" data-a="menu">Все задания</button><p id="cp" role="status"></p>${KURS.near('nachalo-priema')}</div>`}
+const $=i=>document.getElementById(i),spot=$('spot'),tip=$('tip'),dlg=$('dlg');
+const target=()=>{if(!S||S.dlg||S.win&&P.mode=='exam'||P.mode=='exam'&&!S.show)return null;const x=steps()[cur()];return x?{x,e:document.querySelector(`#app [data-t="${x.t}"]`)}:null};
+function tour(){const g=target();if(!g||!g.e){spot.hidden=tip.hidden=true;return}
+ const {x,e}=g,i=cur(),n=steps().length,L=P.mode=='learn',key=P.mode+P.m+':'+i;
+ spot.hidden=tip.hidden=false;spot.className=L?'':'soft';
+ if(key!=lastT){tip.classList.remove('no');
+  tip.innerHTML=`<i></i><small>${L?`Шаг ${i+1} из ${n}`:'Подсказка'}</small><h2>${x.h}</h2><p>${x.w}</p>${L?`<div class="r">${x.i?`<button class="btn" data-a="seen">${i==n-1?(P.m<4?'Следующий пациент':'Закончить'):'Дальше'}</button>`:'<button class="lk" data-a="auto">Показать, как это сделать</button>'}</div>`:''}`;
+  e.scrollIntoView({block:'center',inline:'nearest'});lastT=key;if(L&&x.i)tip.querySelector('.btn').focus({preventScroll:true})}
+ place(e)}
+function place(e){const r=e.getBoundingClientRect(),p=5,W=innerWidth,H=innerHeight,tw=tip.offsetWidth,th=tip.offsetHeight,gap=24,a=tip.querySelector('i');
+ const sl=Math.max(7,r.left-p),sr=Math.min(W-7,r.right+p);Object.assign(spot.style,{left:sl+'px',top:r.top-p+'px',width:sr-sl+'px',height:r.height+2*p+'px'});
+ const cl=(v,lo,hi)=>Math.max(lo,Math.min(v,hi)),cx=r.left+r.width/2,cy=r.top+r.height/2;let x,y,s;
+ if(r.right+gap+tw<W-8)s='r';else if(r.left-gap-tw>8)s='l';else if(r.bottom+gap+th<H-8)s='b';else if(r.top-gap-th>8)s='t';else s=cy>H/2?'t':'b';
+ if(s=='r'||s=='l'){x=s=='r'?r.right+gap:r.left-gap-tw;y=cl(cy-th/2,10,H-th-10)}else{x=cl(cx-tw/2,12,W-tw-12);y=cl(s=='b'?r.bottom+gap:r.top-gap-th,8,H-th-8)}
+ tip.style.left=x+'px';tip.style.top=y+'px';a.style.cssText=s=='r'||s=='l'?`top:${cl(cy-y-10,14,th-34)}px;${s=='r'?'left':'right'}:-9px`:`left:${cl(cx-x-10,14,tw-34)}px;${s=='b'?'top':'bottom'}:-9px`}
+const again=()=>{const g=target();g&&g.e&&place(g.e)};addEventListener('resize',again);addEventListener('scroll',again,true);
+// ---------- экран МИС
+const chip=s=>`<span class="chip" style="--c:${PS[s][1]}">${PS[s][0]}</span>`;
+const IC={health:'M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zm-2-12V5h4v5h5v4h-5v5h-4v-5H5v-4h5z',doc:'M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-5.707-5.707A1 1 0 0 0 13.586 2H6zm8 7a1 1 0 0 1-1-1V3.5L18.5 9H14zm-7 4h10v2H7v-2zm6 3H7v2h6v-2z',panel:'M7 5H3v6h4V5zM0 2h16v12H0V2zm2 2h12v8H2V4z',cal:'M5 1a1 1 0 0 0-1 1v1H2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-2V2a1 1 0 1 0-2 0v1H6V2a1 1 0 0 0-1-1zM3 7h10v6H3V7z',left:'m6.407 8 4.297-4.297L9.29 2.289 3.579 8l5.71 5.711 1.415-1.414L6.407 8Z',right:'M9.594 8 5.297 3.703l1.414-1.414L12.423 8 6.71 13.711l-1.414-1.414L9.594 8Z',down:'M8 9.593 3.703 5.296 2.289 6.71 8 12.421l5.711-5.711-1.414-1.414L8 9.593Z',play:'M15 8 3 15V1l12 7Z',add:'M9 2H7v5H2v2h5v5h2V9h5V7H9V2z',check:'M6.799 10.417 3.124 7.08 1.779 8.56l5.215 4.737 7.739-9.223-1.532-1.286-6.402 7.63z',close:'m12 13.414 7.778 7.778 1.414-1.414L13.414 12l7.778-7.778-1.414-1.414L12 10.586 4.222 2.808 2.808 4.222 10.586 12l-7.778 7.778 1.414 1.414L12 13.414z',q:'M8 15A7 7 0 1 0 8 1a7 7 0 0 0 0 14zM6.692 6H5c0-1.8 1.283-3 3.2-3 1.786 0 3 1.145 3 2.7 0 1.01-.42 1.741-1.3 2.3-.83.518-1.16.747-1.16 1.393l.05.607H7.14l-.07-.62c-.081-1.077.368-1.635 1.23-2.18.805-.518 1-.774 1-1.4 0-.694-.508-1.185-1.3-1.185S6.73 5.26 6.692 6zm2.416 6.047c0 .707-.43 1.144-1.13 1.144s-1.136-.437-1.136-1.144c0-.713.437-1.15 1.136-1.15.7 0 1.13.437 1.13 1.15z'};
+Object.assign(IC,{drag:'M5.5 4.5C6.33 4.5 7 3.83 7 3s-.67-1.5-1.5-1.5S4 2.17 4 3s.67 1.5 1.5 1.5zm0 2C4.67 6.5 4 7.17 4 8s.67 1.5 1.5 1.5S7 8.83 7 8s-.67-1.5-1.5-1.5zm0 5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5S7 13.83 7 13s-.67-1.5-1.5-1.5zm5-7c.83 0 1.5-.67 1.5-1.5s-.67-1.5-1.5-1.5S9 2.17 9 3s.67 1.5 1.5 1.5zm0 2C9.67 6.5 9 7.17 9 8s.67 1.5 1.5 1.5S12 8.83 12 8s-.67-1.5-1.5-1.5zm0 5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5S12 13.83 12 13s-.67-1.5-1.5-1.5z',up:'m8 6.406-4.297 4.297-1.414-1.414L8 3.577l5.711 5.712-1.414 1.414L8 6.406Z',find:'M9.618 11.032a5.5 5.5 0 1 1 1.414-1.414l3.97 3.969L13.586 15l-3.97-3.97ZM10 6.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z',tri:'M3.5 5 8 10l4.5-5h-9z',rev:'M2.657 2.282a5 5 0 1 1-1.225 5.752l.913-.407a4 4 0 1 0 .951-4.575L4.5 4.5.5 5l1.09-4 1.067 1.282z',wait:'M5 2h1v3.749l2.79 1.954-.573.82L5 6.268V2ZM12 6A6 6 0 1 1 0 6a6 6 0 0 1 12 0Zm-1 0A5 5 0 1 1 1 6a5 5 0 0 1 10 0Z'});
+const ico=(n,w=16)=>`<svg class="i" width="${w}" height="${w}" viewBox="0 0 ${['health','doc','close'].includes(n)?'24 24':['rev','wait'].includes(n)?'12 12':'16 16'}" fill-rule="evenodd" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+function sched(){const inc=A.filter(a=>S.started[a.id]),pl=A.filter(a=>!S.started[a.id]),on=S.fl=='plan'?pl:S.fl=='stop'?inc:[],col={plan:'#0011e4',stop:'#ff9315',complete:'#2bb673'};
+ const y=a=>(mins(a.t)-540)*2.4;
+ return `<div class="sch"><div class="tags"><button class="pn" data-a="out" aria-label="Свернуть панель">${ico('panel')}</button>${[['plan','По плану:',pl.length],['stop','Отложен:',inc.length],['complete','Завершено:',0]].map(([k,n,c])=>`<button data-t="f${k}" data-a="fl:${k}" class="tg ${S.fl==k?'on':''}" aria-pressed="${S.fl==k}" style="--c:${col[k]}">${n} ${c}</button>`).join('')}</div>
+ <div class="day"><b>${dayD}${ico('cal')}</b><span>Учебная клиника, Учебный город</span></div><div class="cal" id="cal"><div class="hours">${[9,10,11,12,13,14,15,16,17].map(h=>`<div class="hr" style="top:${(h-9)*144}px">${String(h).padStart(2,'0')}:00</div>`).join('')}
+ ${on.map(a=>`<i class="mark" style="top:${y(a)}px;height:${a.d*2.4}px;background:${col[S.fl]}"></i>`).join('')}
+ ${A.map(a=>`<button class="ev ${on.includes(a)?'':'dim'} ${S.open==a.id?'sel':''}" data-t="ev${a.id}" data-a="open:${a.id}" style="top:${y(a)+3}px;height:${a.d*2.4-5}px;background:color-mix(in srgb,${a.c} ${S.open==a.id?30:20}%,#fff)"><div><span class="ic"><i class="${a.w?'w':'s'}">${ico(a.w?'wait':'check',12)}</i>${a.pay?'<i class="d">Д</i>':''}<i>${a.init?'Н':'В'}</i></span><span class="in"><b><span>${a.fio},</span><span>${age(a.b)}</span></b><em style="background:${a.c}">${a.why}</em></span></div><span class="tm"><span>${a.t} - ${hm(mins(a.t)+a.d)}</span><span>Зуева Н. В.</span></span></button>`).join('')}</div></div></div>`}
+const kv=r=>`<ul class="kv">${r.map(([k,v,t])=>`<li ${t?`data-t="${t}"`:''}><span>${k}</span><span>${v}</span></li>`).join('')}</ul>`;
+const PAY=['Наличные','ДМС'];
+const LB={diagnoses:'Диагнозы',treatment_plans:'Планы лечения',services:'Услуги'},short=f=>{const[a,b,c]=f.split(' ');return `${a} ${b[0]}. ${c[0]}.`};
+function dash(){const n=A.find(a=>mins(a.t)>mins(M[P.m].now)),inc=A.filter(a=>S.started[a.id]),up=`<button data-a="out" aria-label="Свернуть">${ico('up')}</button>`;
+ const bh=(t,mid,r)=>`<div class="bh">${ico('drag')}<h3>${t}</h3>${mid}<span class="rt">${r}</span></div>`,kpi=(t,d,v)=>`<section class="k">${ico('drag')}<h3>${t}</h3><span class="pr">${d.map(([w,c])=>w?`<i style="flex:${w};background:${c}"></i>`:'').join('')}</span><b>${v}</b></section>`;
+ return `<div class="dash"><div class="top"><h2>Сводка врача</h2><span>${dayD} ${today.getFullYear()}</span><button data-a="out">${ico('rev',12)}Сбросить вид</button></div><div class="gr">
+ <section class="k">${ico('drag')}<h3>Следующий прием</h3><span class="pt">${n.fio}</span><span class="cd" id="cd"></span></section>${kpi('Приёмы сегодня',[[inc.length,'#e89b2d'],[A.length-inc.length,'#4aa8e8']],A.length)}${kpi('Пациенты за неделю',[[9,'#4aa8e8'],[14,'#2bb673']],23)}
+ <section class="bl op">${bh('Отложенные приемы','',`<span class="sgm">${['7 дн','30 дн','90 дн',ico('cal',12)+'Свой'].map((x,i)=>`<button data-a="out" class="${i==1?'on':''}">${x}</button>`).join('')}</span>${up}`)}
+ <div class="tb"><p>${[['Все',inc.length],['Журнал приема',0],['Результат',0],['В работе',inc.length],['Отказ',0]].map(([x,c],i)=>`<button data-a="out" class="${i?'':'on'}">${x} <b>${c}</b></button>`).join('')}</p><button class="fk" data-a="out">${ico('find')}Поиск по ФИО пациента</button></div>
+ <div class="tw" tabindex="0" role="region" aria-label="Отложенные приемы"><div class="th">${['Пациент','Дата приёма','Услуги','Оплата','План лечения','Этап','Действие'].map(x=>`<div>${x}</div>`).join('')}</div>${inc.map(a=>{const st=S.started[a.id],p=a.plans.find(x=>x.id==(st.f||{}).plan);return `<div><div><span class="nm1"><b>${a.fio}</b><em class="${a.init?'n':''}">${a.init?'Перв.':'Повт.'}</em></span><small>${a.why}</small></div><div>${D} ${hm(mins(a.t)+2)}<br><em>сегодня</em></div><div><small>Не внесены</small></div><div><em class="py">${a.pay?'ДМС':'Нал'}</em></div><div class="pl1">${p?`${short(a.fio)} #${p.id} (${p.d.split('.').reverse().join('-')})`:'—'}</div><div><span class="bg">${LB[st.stage]}</span><span class="sgs"><i></i><i></i><i></i></span></div><div><button class="go1" data-a="cont:${a.id}">Продолжить →</button></div></div>`}).join('')}</div></section>
+ <section class="bl">${bh('Сводка по графику работы','<span class="mt">смена 09:00–18:00</span><span class="mt">5 смен за нед.</span>',`<button data-a="out" aria-label="Развернуть">${ico('down')}</button>`)}</section>
+ <section class="bl h op">${bh('Заказ-наряды','',up)}<div class="bb"><p class="empty">Заказ-нарядов пока нет</p></div></section>
+ <section class="bl h op">${bh('To-do лист','',up)}<div class="bb"><div class="fr"><button class="fk" data-a="out">Добавить задачу</button><button data-a="out" aria-label="Добавить задачу">${ico('add')}</button></div><ul><li>Подготовить памятку по гигиене</li><li>Проверить наличие слепочных ложек</li></ul></div></section></div></div>`}
+const tooth=a=>`<div>${a.map(n=>`<i>${n}</i>`).join('')}</div>`,TE=`<div class="teeth">${tooth([18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28])}${tooth([48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38])}</div>`;
+const SWS='<div class="sws"><button class="sw" role="switch" aria-checked="false" data-a="out">Детская челюсть</button><button class="sw" role="switch" aria-checked="false" data-a="out">Сегменты</button></div>';
+function card(){const a=by(S.open),st=S.started[a.id],tabs=[['common','Общая информация'],['plans','Планы лечения'],['history','История лечения'],['orders','Заказ-наряды']];
+ let c;if(S.tab=='common')c=`<div class="cols"><section><div class="ct"><span>Зубная формула${ico('q')}</span>${SWS}</div>${TE}<div class="inf"><header>Информация о приеме<span class="st">Запланирован</span></header>${kv([['ФИО',a.fio],['Дата рождения',`${a.b} (${age(a.b)} ${yrs(age(a.b))})`],['Тип пациента',a.init?'Первичный':'Повторный'],['Дата и время приема',D+' '+a.t],['Причина обращения',a.why],['Оплата',PAY[a.pay]],...(a.pay?[]:[['Статус оплаты','Не оплачено']]),['Кто записал','Зуева Нина Викторовна'],['Комментарий к записи на прием',a.com,'com'],['Комментарий страховой компании','-']])}</div></section>
+ <section><div class="ct">Приемы<div class="ff"><i>Отменен</i><i>Запланирован</i><i>Завершен</i></div></div><ul class="al"><li><p>Орлова Елена Павловна<small>Терапевт · ${D} в ${a.t}</small></p><span class="sg o">Запланирован</span></li>${a.hist.map(d=>`<li><p>Орлова Елена Павловна<small>Терапевт · ${ago(d)} в 12:00</small></p><span class="sg g">Завершен</span></li>`).join('')}</ul></section></div>`;
+ else if(S.tab=='plans'){const n=a.plans.length;c=`<div class="pls"><p>${n} ${n==1?'план':n>1&&n<5?'плана':'планов'} · клик по плану - детализация справа</p>${a.plans.map(p=>`<div class="plan" data-t="pl${p.id}"><div><b>${p.n}<em>Терапевт</em></b><b>${sum(p.sum)}</b></div><div><small>${p.k||3} услуги · Орлова Елена Павловна · ${p.d}</small>${chip(p.s)}</div></div>`).join('')}</div>`}
+ else c=`<div class="pls" style="padding-top:16px"><div class="empty">${S.tab=='orders'?'Заказ-нарядов пока нет':a.hist.length?'Просмотр прошлых приёмов в этот тренажёр не входит':'У пациента нет истории лечения'}</div></div>`;
+ return `<div class="ph"><div class="r"><div class="nm"><button class="sq" data-a="sw:-1" aria-label="Предыдущий пациент">${ico('left',12)}</button><div><h2>${a.fio}, ${age(a.b)}</h2><p>${D} ${a.t} - ${hm(mins(a.t)+a.d)}</p></div><button class="sq" data-a="sw:1" aria-label="Следующий пациент">${ico('right',12)}</button></div>
+ <div class="bs">${st&&!st.steps?'<button class="bt p2" data-a="restart">Начать заново</button>':''}<button class="bt" data-t="go" data-a="go">${st?'Продолжить прием':'Начать прием'}</button></div></div>
+ <div class="tabs">${tabs.map(([k,n])=>`<button data-t="t${k}" data-a="tab:${k}" class="${S.tab==k?'on':''}">${n}</button>`).join('')}</div></div>${c}`}
+function sel(k,label,ph,items,val,txt,dis){const v=items.find(i=>i.id==val);return `<div class="sl ${k=='plan'?'w':''}"><label id="l-${k}">${label}</label><button data-t="${k}" data-a="sel:${k}" aria-labelledby="l-${k} v-${k}" aria-expanded="${S.sel==k}" class="${v?'':'no'}" ${dis?'disabled':''}><span id="v-${k}">${v?txt(v):ph}</span></button>${S.sel==k?`<div class="dd">${items.map(i=>`<button data-t="o-${k}-${i.id}" data-a="pick:${k}:${i.id}">${i.row||txt(i)}</button>`).join('')||'<p class="empty">Ничего не найдено</p>'}</div>`:''}</div>`}
+const plansOf=(a,f)=>f.pay==0?a.plans:[];
+const glOf=(a,f)=>f.pay==1?(a.gl||[]).filter(g=>g.p==f.pol):[];
+const locked=(a,f)=>(!f.as&&!f.no)||(f.sec&&!f.plan)||(f.pay==1&&!f.pol);
+function modal(){const a=by(S.open),f=S.f,pol=(a.pol||[]).find(p=>p.id==f.pol),gl=glOf(a,f);
+ return `<div class="ov" data-a="bg" id="ov"><div class="md" role="dialog" aria-modal="true" aria-label="Начало приёма"><header><b>Прием № ${a.id}</b><span>${longD}</span><span>${a.t} - ${hm(mins(a.t)+a.d)}</span><button data-a="close" aria-label="Закрыть">${ico('close',24)}</button></header><div class="bd">
+ <div class="cons"><p>${a.fio}, ${age(a.b)}</p><span class="sp" style="background:#9ad0f5">Терапевт</span><span class="sp">${PAY[a.pay]}</span><button class="sw push" role="switch" aria-checked="${f.sec}" data-t="sec" data-a="sec">Текущее лечение</button></div>
+ <div class="as">${sel('asst','Ассистент','Выберите ассистента',AS,f.as,v=>v.n,f.no)}<button class="sw" role="switch" aria-checked="${f.no}" data-t="noas" data-a="noas">Без ассистента</button></div>
+ ${f.sec?sel('plan','План лечения','Выберите или найдите план лечения',plansOf(a,f).slice().sort((x,y)=>y.id-x.id).map(p=>({...p,row:`<span><b>${p.n}</b>${sum(p.sum)}</span><span><small>Орлова Елена Павловна · ${p.d}</small>${chip(p.s)}</span>`})),f.plan,v=>v.n+' — '+v.d):''}
+ ${gl.length?sel('gl','Гарантийное письмо','Выберите гарантийное письмо',gl,f.gl,v=>`Письмо №${v.id} от ${v.d}`):''}
+ <div><span class="lb">Способы оплаты <s>*</s></span><div class="rg" role="radiogroup" aria-label="Способы оплаты">${PAY.map((n,k)=>`<button class="rd" role="radio" aria-checked="${f.pay==k}" data-t="pay${k}" data-a="pay:${k}" ${k&&!a.pol?'disabled':''}>${n}</button>`).join('')}</div></div>
+ <div class="pi">${f.pay==1?sel('pol','Полис','Выберите полис',a.pol,f.pol,v=>`${v.co}, ${v.n} (до ${v.e})`)+`<div class="pol"><b>${pol.co}</b><div><span>Номер полиса:</span> ${pol.n}</div><div><span>Срок действия до:</span> ${pol.e}</div><div><span>Программа страхования:</span> ${pol.pr}</div></div><p class="cm">Комментарий СК: <b>${a.sk||'-'}</b></p>`:''}<p class="cm" data-t="opc">Комментарий оператора: <b>${a.com}</b></p></div></div>
+ <footer><button class="bt p2" data-a="close">Отмена</button><button class="bt" data-t="fin" data-a="fin" ${locked(a,f)?'disabled':''}>Начать</button></footer></div></div>`}
+const NAV=[['diagnoses','Диагнозы'],['treatment_plans','Планы лечения'],['orders','Заказ-наряды'],['services','Услуги'],['db',ico('doc',20),'Документы до оказания услуг'],['completed','Выполнено'],['da',ico('doc',20),'Документы после оказания услуг'],['journal','Журнал приема'],['result','Результат']];
+const HC=['Этап','Специализация','Лаб','Дата','Стоимость, ₽','Кол-во','Скидка, %','Скидка, ₽','С учетом скидки, ₽','Итого, ₽'],cols=a=>`<colgroup>${a.map(w=>`<col style="width:${w}px">`).join('')}</colgroup>`;
+const LG=[['—','Интактный','#2e7d32'],['П','Пломба','#1b7ac6'],['К','Коронка','#9c27b0'],['В','Винир','#e41d61'],['И','Имплант','#ac6600'],['0','Отсутствует','#747883'],['R','Корень','#795548'],['Рз','Разрушен','#d93c30'],['Нп','Не прорезался','#5e7b88'],['Вр','Временный','#008293'],['С','Кариес','#d14900'],['Р','Пульпит','#e41d61'],['Pt','Периодонтит','#9c27b0'],['I','Подвижность I ст.','#ac6600'],['II','Подвижность II ст.','#b95e00'],['III','Подвижность III ст.','#d14900'],['А','Пародонтоз','#795548']];
+const MK=[...LG.slice(1,5),...LG.slice(6,10),...LG.slice(13)].map(x=>[x[1],x[2]]),PT=['К02.1 Кариес дентина','К08.1 Потеря зубов вследствие несчастного случая, удаления или локализованного пародонтита','К04.03 Пульпит хронический','К04.5 Хронический апикальный периодонтит','К00.09 Адентия неуточненная','Z96.5 Наличие имплантатов зубов и челюсти','Z01.2 Стоматологическое обследование','К03.9 Болезнь твёрдых тканей зубов неуточнённая','К01.0 Ретенированные зубы'];
+function treat(){const a=by(S.tr),st=S.started[a.id],f=st.f||{},p=a.plans.find(x=>x.id==f.plan),ok=k=>k=='diagnoses'||(k=='treatment_plans'&&(st.steps||f.sec))||(k=='services'&&f.sec&&p.s==1);
+ const m2=n=>n.toLocaleString('ru',{minimumFractionDigits:2}),pn=p&&`${short(a.fio)} #${p.id} (${p.d.split('.').reverse().join('-')})`,fs='<span class="fs">Этапы<i class="on">Все</i><i>1</i></span>',ini=!f.sec;let b;
+ if(st.stage=='diagnoses')b=`<div class="scr"><section class="big"><div class="dx">${TE}${SWS}</div><p class="lg">${LG.map(([k,n,c])=>`<span><b style="color:${c}">${k}</b> - ${n}</span>`).join('')}</p><div class="mk">${MK.map(([n,c])=>`<button data-a="other" style="color:${c}">${n}</button>`).join('')}</div><h3>Патологии</h3><div class="pt1">${PT.map(n=>`<button data-a="other">${n}</button>`).join('')}</div></section><div class="hl"><section class="dl"><div class="dh"><b>Диагнозы</b><span>Сбросить все</span></div><p>Диагнозов пока нет</p></section><section class="ft"><button class="bt" data-a="other">Продолжить без лечения</button></section></div></div>`;
+ else if(st.stage=='services'){const on=st.on||[],t=p.sv.reduce((x,v,i)=>x+(on.includes(i)?v[3]:0),0);b=`<div class="wt"><div class="sh"><h3>Планирование услуг на прием по плану лечения «${pn}»</h3><p>Услуги вне плана добавляются на этапе «Выполнено» → «Дополнительные услуги»</p></div><div class="sv pl" tabindex="0" role="region" aria-label="Услуги плана"><table>${cols([300,100,110,70,130,60,110,120,80,100,100,150,110,200])}<thead><tr>${['Услуга','Артикул','Локализация',...HC,'Статус'].map(x=>`<th>${x}</th>`).join('')}</tr></thead>${p.sv.map((v,i)=>`<tr class="r ${on.includes(i)?'k1':''}"><td><button class="ck" role="checkbox" aria-label="${v[0]}" aria-checked="${on.includes(i)}" data-a="svc:${i}">${on.includes(i)?ico('check',12):''}</button>${v[0]}</td><td>${v[1]}</td><td>Зуб ${p.z}</td><td>1</td><td>${v[2]}</td><td>-</td><td>${p.d}</td><td>${m2(v[3])}</td><td>1</td><td>0</td><td>0,00</td><td>-</td><td>${m2(v[3])}</td><td><span class="no1">Не оказано</span> / <span class="no2">Не оплачено</span></td></tr>`).join('')}</table></div><div class="fb">${fs}<b>Итого: ${m2(t)} ₽</b><button class="bt" data-a="other">${on.length?'Приступить к оказанию услуг':'Продолжить без лечения'}</button></div></div>`}
+ else if(!p)b=`<div class="wt"><div class="nop">Создайте первый план лечения<button class="bt" data-a="other">${ico('add',12)}Добавить план лечения</button></div></div>`;
+ else b=`<div class="wt"><div class="pt2"><span>${pn}<em>Черновик</em></span><button class="bo" data-a="other">Патологии (1 из 1)</button><button class="bo" data-a="other">+ Новый план</button></div><div class="sv pn" tabindex="0" role="region" aria-label="Состав плана"><table>${cols([320,116,64,132,56,104,120,100,100,104,164,120,200])}<thead><tr>${['Услуга','Артикул',...HC,'Статус'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tr class="g"><td colspan="13">${ico('down',12)}${p.z} зуб</td></tr><tr class="g p"><td colspan="13">${ico('down',12)}${p.dg}<button class="bo xs" data-a="other">+ услуга</button></td></tr>${p.sv.map(v=>`<tr class="r"><td>${v[0]}</td><td>${v[1]}</td><td>1</td><td>${v[2]}</td><td>-</td><td>${p.d}</td><td>${m2(v[3])}</td><td><span class="qt">−<b>1</b>+</span></td><td>0</td><td>0,00</td><td>-</td><td>${m2(v[3])}</td><td><span class="no1">Не оказано</span> / <span class="no2">Не оплачено</span></td></tr>`).join('')}</table></div></div><div class="fb">${fs}<b>Итого: ${m2(p.sum)} ₽</b>${ini?'<button class="bt p2" data-a="other">Отказ</button><button class="bt p2" data-a="other">Продолжить без лечения</button>':''}<button class="bt" data-t="acc" data-a="other">Принять план и продолжить</button></div>`;
+ return `<div class="tr"><div class="h"><button class="sq cl" data-a="back" title="К записи на приём" aria-label="К записи на приём">${ico('left')}</button>Прием № ${a.tid}, <span>${a.fio}</span>${f.pay==1?'<span class="bdg" data-t="dms">ДМС</span>':''}</div><p>${longD} ${a.t} - ${hm(mins(a.t)+a.d)}</p>
+ <nav class="nv">${NAV.map(([k,n,l])=>`<button data-t="n${k=='services'?'serv':k}" data-a="nav:${k}:${ok(k)?1:0}" class="${k==st.stage?'cur':st.steps&&k=='diagnoses'?'dn1':ok(k)?'':'off'}" aria-label="${l||n}" aria-disabled="${!ok(k)}" ${k=='services'&&f.sec&&p.s==0?'title="Сначала примите план лечения"':''}>${n}</button>`).join('')}</nav></div><div class="pg">${b}</div>`}
+function mis(){return `<div class="stage" id="stage"><div class="mis ${S.scr=='tr'?'in':''}"><div class="side"><i>${ico('health',24)}</i></div><div class="main"><div class="hd"><strong>Лечение</strong><nav><button class="on" data-a="home">Приемы</button><button data-a="out">Пациенты</button><button data-a="out">Журнал записей</button></nav><button class="wk" data-a="out">${ico('play')}Работаю${ico('down')}</button><div class="who"><u>ОЕ</u><div>Орлова Елена<small>Врач-терапевт</small></div>${ico('tri')}</div></div>
+ ${S.scr=='tr'?`<div class="con" id="con">${treat()}</div>`:`<div class="work">${sched()}<div class="con" id="con">${S.open?card():dash()}</div></div>`}</div></div>${S.modal?modal():''}${S.toast?`<div class="toast" role="status">${S.toast}</div>`:''}</div>`}
+function draw(){if(P.mode=='exam'&&S.tr==M[P.m].a&&!S.win){S.win=true;S.show=false;P.res[P.m]={err:P.err,hint:P.hint};save()}
+ const app=$('app'),ae=document.activeElement,fa=ae&&ae.dataset?ae.dataset.a:null,sc={};['cal','con','ov','stage'].forEach(i=>{const e=$(i);if(e)sc[i]=e.scrollTop});
+ app.innerHTML=bar()+mis();for(const i in sc){const e=$(i);if(e)e.scrollTop=sc[i]}
+ const o=$('ov');if(o)o.style.top=app.firstChild.offsetHeight+'px';
+ const h=dialog();dlg.hidden=!h;if(dlg.innerHTML!=h||!h)dlg.innerHTML=h;app.inert=!!h;
+ if(h){const b=dlg.querySelector('.btn');if(!dlg.contains(document.activeElement))b.focus({preventScroll:true})}
+ else if(fa){const e=[...app.querySelectorAll('[data-a]')].find(e=>e.dataset.a==fa);e&&e.focus({preventScroll:true})}
+ tick();tour()}
+function tick(){const e=document.getElementById('cd');if(!e)return;const n=A.find(a=>mins(a.t)>mins(M[P.m].now));let s=Math.max(0,(mins(n.t)-mins(M[P.m].now))*60-((Date.now()-t0)/1000|0));e.textContent='через '+[s/3600|0,(s/60|0)%60,s%60].map(v=>String(v).padStart(2,'0')).join(':')}
+setInterval(tick,1000);
+let tt;const toast=t=>{S.toast=t;clearTimeout(tt);tt=setTimeout(()=>{S.toast='';draw()},3500)};
+const look=id=>{S.open=id;S.tab='common';S.scr=null;if(!S.tr&&id&&id!=M[P.m].a)bad('Это другой пациент. Сверьте ФИО и время с заданием.')};
+function wrong(a,f,w){if(a.id!=M[P.m].a)return'Это не тот пациент: закройте окно и вернитесь к расписанию.';
+ if(!!w.sec!=f.sec)return w.sec?'Пациент продолжает лечение по плану: включите «Текущее лечение». Иначе начнётся новый первичный приём.':'Это первичный приём: «Текущее лечение» должно быть выключено.';
+ if(w.pay!=f.pay)return`Способ оплаты по заданию: «${PAY[w.pay]}».`;
+ if(w.sec&&w.plan!=f.plan)return'Выбран не тот план лечения. Сверьте название и статус.';
+ if(w.pol&&w.pol!=f.pol)return'Выбран не тот полис. Нужная страховая указана в комментарии оператора.';
+ if(w.gl&&w.gl!=f.gl)return f.gl?'Выбрано не то гарантийное письмо. Номер указан в комментарии оператора.':'Не выбрано гарантийное письмо. Система даёт начать приём и без него, поэтому проверяйте сами.';
+ if(w.no?!f.no:w.as!=f.as)return w.no?'Ассистента сегодня нет: включите «Без ассистента».':'Ассистент указан неверно. Сверьте с заданием.';return''}
+function act(s){const[c,v,w]=s.split(':'),a=S.open?by(S.open):null,f=S.f,m=M[P.m];if(!['bg'].includes(c))S.msg='';
+ if(c=='begin'||c=='shut'){S.dlg=null;return draw()}
+ if(c=='menu'){S.dlg='menu';return draw()}
+ if(c=='m'){P={...P,mode:'learn',m:+v,err:0,hint:0};return go()}
+ if(c=='exam'){P={...P,mode:'exam',res:[],m:0,err:0,hint:0};return go()}
+ if(c=='seen'){const i=cur();if(i<steps().length-1){S.seen.push(i);return draw()}P.learn[P.m]=1;save();return act('next')}
+ if(c=='auto'){const g=target();return g&&g.e&&act(g.e.dataset.a)}
+ if(c=='next'){if(P.m<4){P.m++;P.err=P.hint=0;return go()}S.dlg='res';save();return draw()}
+ if(c=='hint'){S.show=true;lastT='';P.hint++;save();return draw()}
+ if(c=='copy'){const avg=pct(),t=`Тренажёр «Начало приёма», проверка. ${P.name||'Без имени'}, ${D}: ${avg} из 100, ${avg>=80?'зачёт':'не зачёт'}.\n`+M.map((x,k)=>`${k+1}. ${x.n}: ${score(P.res[k]||{err:0,hint:0})}`).join('\n'),o=document.getElementById('cp');
+  return navigator.clipboard.writeText(t).then(()=>o.textContent='Скопировано.',()=>{o.style.whiteSpace='pre-line';o.textContent=t})}
+ S.show=false;
+ if(c=='fl')S.fl=S.fl==v?null:v;
+ if(c=='open')S.open==v?S.open=null:look(+v);
+ if(c=='cont'){look(+v);if(v==m.a||S.win){S.tr=+v;S.scr='tr'}}
+ if(c=='sw'){const k=A.indexOf(a);look(A[(k+ +v+A.length)%A.length].id)}
+ if(c=='tab')S.tab=v;
+ if(c=='home'){S.scr=null;S.open=null}
+ if(c=='back'){S.open=S.tr;S.scr=null;S.tab='common'}
+ if(c=='svc'){const st=S.started[S.tr],o=st.on||[];st.on=o.includes(+v)?o.filter(i=>i!=v):[...o,+v]}
+ if(c=='other')toast('Приём уже начат. Работа на этом этапе в тренажёр «Начало приёма» не входит.');
+ if(c=='out')toast('Эта часть системы в тренажёр «Начало приёма» не входит.');
+ if(c=='nav'&&w=='1'&&v!=S.started[S.tr].stage)toast('Этап доступен, но в этот тренажёр не входит.');
+ if(c=='nav'&&w=='0')toast(v=='services'&&(S.started[S.tr].f||{}).sec?'Подсказка МИС: «Сначала примите план лечения».':'Этап пока закрыт: сначала завершите предыдущие.');
+ if(c=='go'){const st=S.started[a.id];if(st){if(a.id!=m.a&&!S.win)bad('Это приём другого пациента. Вернитесь к заданию.');else{S.tr=a.id;S.scr='tr'}}else{S.modal=true;S.f=form(a)}}
+ if(c=='restart'){S.modal=true;S.f={...form(a),...S.started[a.id].f,sec:!!S.started[a.id].f.sec,no:!!S.started[a.id].f.no}}
+ if(c=='close'||c=='bg'){S.modal=false;S.sel=null}
+ if(c=='sec'){f.sec=!f.sec;S.sel=null}
+ if(c=='noas'){f.no=!f.no;if(f.no)f.as=null;S.sel=null}
+ if(c=='pay'&&f.pay!=v){f.pay=+v;f.plan=null;if(!+v)f.gl=null;S.sel=null}
+ if(c=='sel')S.sel=S.sel==v?null:v;
+ if(c=='pick'){const k={asst:'as',plan:'plan',gl:'gl',pol:'pol'}[v];f[k]=+w;if(v=='pol')f.gl=null;S.sel=null}
+ if(c=='fin'){const e=S.win?'':wrong(a,f,m.want||{});if(e)bad(e);else{const p=a.plans.find(x=>x.id==f.plan);S.started[a.id]={steps:0,f:{...f},stage:f.sec?(p.s?'services':'treatment_plans'):'diagnoses'};S.modal=false;S.sel=null;S.tr=a.id;S.scr='tr'}}
+ if(innerWidth<=800&&['open','go','fin','back'].includes(c)){draw();const e=$(S.scr?'stage':S.open?'con':'stage');if(P.mode=='exam')e.id=='stage'?e.scrollTop=0:e.scrollIntoView();return}
+ draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]'),L=P.mode=='learn'&&!S.dlg;
+ // в обучении работает только подсвеченное место и сама подсказка
+ if(L&&!e.target.closest('#tip,.bar')){const g=target();if(g&&(g.x.i||!g.e||!g.e.contains(e.target))){tip.classList.remove('no');void tip.offsetWidth;tip.classList.add('no');return}}
+ if(!b||b.disabled)return;if(b.dataset.a=='bg'&&e.target!=b){if(S.sel){S.sel=null;draw()}return}act(b.dataset.a)});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&S&&S.modal&&P.mode=='exam'&&!S.dlg){if(S.sel)S.sel=null;else S.modal=false;draw()}});
+document.addEventListener('input',e=>{if(e.target.id=='nm'){P.name=e.target.value;save()}});
+const hot=KURS.hot,start=d=>{if(d&&d.v==2){P=d.P;S=d.S;S.toast='';draw()}else go()};
+if(hot&&hot.snapshot)hot.snapshot(()=>({v:2,P,S}));
+hot&&hot.ready?hot.ready(start):start(hot&&hot.data);
+}</script></body></html>

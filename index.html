@@ -1,364 +1,53 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
-<title>Тренажёр «Начало приёма»</title>
-<meta name="description" content="Пошаговый тренажёр для врачей: как начать приём. Все пациенты вымышлены.">
-<meta name="robots" content="noindex">
+<title>Обучение врачей работе в МИС</title>
+<meta name="claude:search" content="Учебный курс для врачей по медицинской информационной системе. Стартовая страница с десятью отдельными блоками: от начала приёма до его завершения. Каждый блок открывается отдельно и содержит пошаговый тренажёр на копии экрана и проверку с оценкой. Видно, какие задания уже пройдены.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="shrift.css">
 <style>
-@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-
-:root{color-scheme:light;--g:#2bb673;--t:#1e1d22;--grey:#747883;--b:#ebecee;--cb:rgba(0,66,105,.28);--ink:#002033}
-[hidden]{display:none!important}
-*,*::before,*::after{box-sizing:border-box}*{min-width:0}
-body{margin:0;background:#fff;color:var(--t);font:16px/1.5 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-button,input{font:inherit;color:inherit}button{cursor:pointer}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #3ed18a;outline-offset:2px}
-p,h1,h2,h3,ul,ol{margin:0;padding:0}ul{list-style:none}
-html,body{height:100%;overflow:hidden}#app{height:100%;display:flex;flex-direction:column}
-.i{display:block;fill:currentColor;flex:none}
-/* полоса тренажёра */
-.bar{flex:none;background:var(--ink);color:#fff;display:flex;align-items:center;gap:6px 12px;padding:6px 16px;min-height:48px;flex-wrap:wrap;font-size:14px}
-.bar p{flex:1 1 200px;font-weight:600;line-height:1.4}.bar p span{font-weight:400}.bar .er{flex-basis:100%;color:#ffc6b8}.bar .er.ok{color:#8ff0bf}
-.btn{border:0;border-radius:4px;min-height:40px;padding:8px 16px;font-weight:500;background:var(--g);color:#fff}.btn:hover{background:#00964d}
-.btn.alt{background:none;color:#1b8f57;box-shadow:inset 0 0 0 2px var(--g)}
-.bar .btn{min-height:36px;padding:6px 14px}.bar .btn.alt{color:#fff;box-shadow:inset 0 0 0 1px #ffffff80}
-/* тур поверх экрана */
-#spot{position:fixed;z-index:30;border-radius:6px;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--g),0 0 0 200vmax #0020336b;pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
-#spot::after{content:"";position:absolute;inset:-6px;border-radius:10px;border:3px solid var(--g);animation:ring 1.5s ease-out infinite}
-#spot.soft{box-shadow:0 0 0 3px #fff,0 0 0 6px #ff9315}#spot.soft::after{border-color:#ff9315}
-@keyframes ring{to{inset:-20px;opacity:0;border-radius:20px}}
-#tip{position:fixed;z-index:31;width:min(360px,calc(100vw - 24px));background:#fff;border-radius:8px;padding:16px 20px 18px;box-shadow:0 12px 40px #00203366}
-#tip i{position:absolute;width:20px;height:20px;background:#fff;transform:rotate(45deg)}
-#tip small{display:block;font-size:14px;color:var(--grey);margin-bottom:4px}#tip h2{font-size:20px;line-height:1.3;font-weight:600}#tip p{margin-top:6px}
-#tip .r{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}#tip .lk{border:0;background:none;padding:0;min-height:32px;font-size:14px;color:#1b8f57;text-decoration:underline;text-underline-offset:3px}
-#tip.no{animation:no .35s}@keyframes no{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-#dlg{position:fixed;inset:0;z-index:40;background:#0020338c;display:grid;place-items:center;padding:16px;overflow-y:auto}
-.box{background:#fff;border-radius:8px;padding:clamp(20px,4vw,32px);width:min(540px,100%);box-shadow:0 16px 60px #00203380}
-.box h1,.box h2{font-size:24px;line-height:1.3;font-weight:600;margin-bottom:4px}.box p{margin-top:8px}.box>.btn{margin:20px 8px 0 0}
-.box ol{list-style:none;margin-top:14px;border-bottom:1px solid var(--b)}.box ol button,.box ol div{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;border:0;border-top:1px solid var(--b);background:none;min-height:46px;padding:8px 4px;text-align:left}.box ol button:hover{background:#f7f8fa}.box ol span{color:var(--grey);font-size:14px}
-.box .big{font-size:72px;font-weight:600;line-height:1}.box label{display:block;margin:16px 0 6px}.box input{width:100%;height:40px;border:1px solid var(--cb);border-radius:4px;padding:0 12px;background:#fff}
-.box details{padding-top:12px}.box summary{font-weight:500;cursor:pointer;min-height:30px}.box details p{font-size:14px}
-@media(prefers-reduced-motion:reduce){#spot,#spot::after,#tip.no{transition:none;animation:none}}
-/* экран МИС */
-.stage{position:relative;background:#fff;font-size:14px;flex:1;min-height:0;overflow:hidden}
-.mis{display:grid;grid-template-columns:auto minmax(0,1fr);height:100%}
-.side{border-right:1px solid #ebeced;padding:16px}
-.side i{width:40px;height:40px;border-radius:50%;background:rgba(0,66,105,.06);display:grid;place-items:center;color:#737882}
-.main{display:flex;flex-direction:column;min-height:0}
-.hd{display:flex;align-items:center;gap:32px;height:60px;padding:0 20px;border-bottom:1px solid var(--b);flex:none}
-.hd strong{font-size:18px;line-height:25px;font-weight:700}.hd nav{display:flex;gap:24px;flex:1}.hd nav button{border:0;background:none;padding:0;height:60px;font-size:16px;color:#00203399;white-space:nowrap}
-.hd nav .on{color:var(--t);box-shadow:inset 0 -2px var(--g)}
-.wk{display:flex;align-items:center;gap:10px;height:40px;border:0;border-radius:4px;padding:0 16px;background:var(--g);color:#fff;font-size:16px}
-.who{display:flex;align-items:center;gap:12px;line-height:1.35;font-size:16px;white-space:nowrap}.who u{width:40px;height:40px;border-radius:50%;background:#56b9f2;color:#fff;display:grid;place-items:center;text-decoration:none;font-size:14px}.who small{color:var(--grey);font-size:14px;display:block}.who .i{color:#00385ccc;margin-left:8px}
-.work{flex:1;display:flex;min-height:0}
-.sch{width:374px;flex:none;border-right:1px solid #ddd;display:flex;flex-direction:column}
-.tags{display:flex;gap:8px;padding:16px 16px 16px 0;border-bottom:1px solid #ddd;align-items:center}
-.tags .pn{width:62px;flex:none;border:0;background:none;color:var(--grey);display:grid;place-items:center;padding:0;height:24px;margin-right:-8px}
-.tags .tg{border:1px solid var(--c);color:var(--c);background:#fff;border-radius:4px;height:24px;padding:0 8px;font-size:12px;line-height:22px;white-space:nowrap}
-.tags .on,.tags .tg:hover{background:var(--c);color:#fff}
-.day{height:64px;padding:6px 16px;border-bottom:1px solid #ddd;font-weight:500;flex:none}.day b{font-size:16px;font-weight:500;display:flex;align-items:center;gap:12px;height:32px}.day b .i{color:var(--grey)}.day span{color:var(--grey);display:block;line-height:20px}
-.cal{flex:1;overflow-y:auto;position:relative;scrollbar-color:#0042693d #fff}
-.hours{position:relative;height:1296px}
-.hr{position:absolute;left:0;right:0;height:144px;border-bottom:1px solid #ddd;padding:16px 12px}
-.mark{position:absolute;left:0;width:3px}
-.ev{position:absolute;left:64px;right:4px;border:1px solid rgba(51,53,90,.1);box-shadow:0 1px 2px rgba(0,0,0,.4);border-radius:4px;padding:16px;text-align:left;display:flex;flex-direction:column;overflow:hidden}
-.ev.dim{opacity:.5}.ev.sel{outline:2px solid var(--g);outline-offset:0}.ev:hover{filter:brightness(.95)}
-.ev>div{display:flex;gap:16px;flex:1}.ic{display:grid;gap:4px;align-content:start}.ic i{width:20px;height:20px;border-radius:4px;font:500 11px/18px Inter,Arial,sans-serif;text-align:center;border:1px solid #dfdfe1}
-.ic .s{background:var(--g);border:0;color:#fff;display:grid;place-items:center}.ic .d{border-color:var(--g);color:var(--g)}
-.ev .in{flex:1;display:flex;flex-direction:column;gap:8px}.ev b{font-weight:500;line-height:21px;display:flex;gap:4px}.ev b span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:216px}.ev em{font-style:normal;font-size:12px;line-height:18px;border-radius:4px;padding:6px;align-self:start}
-.ev .tm{font-size:12px;line-height:18px;color:rgba(30,29,34,.62);display:flex;justify-content:space-between}
-.con{flex:1;overflow-y:auto;background:#f2f4f5;scrollbar-color:#0042693d #fff}
-.ct{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--b);font-size:16px;font-weight:500}
-.kv{display:grid;gap:8px}.kv li{display:flex;justify-content:space-between;gap:16px}.kv li>:first-child{color:var(--grey)}.kv li>:last-child{text-align:right}
-.empty{padding:28px 16px;color:var(--grey);text-align:center;border:1px solid var(--b);border-radius:12px;margin:0 16px 16px}
-/* сводка */
-.dash{background:#fff;min-height:100%;display:flex;flex-direction:column}
-.l1,.l2{display:grid;grid-template-columns:1fr 1fr}.l1{border-bottom:1px solid var(--b)}.l2{flex:1}.l1>:first-child,.l2>:first-child{border-right:1px solid var(--b)}
-.l1 .kv{padding:16px}.cd{color:var(--g);font-variant-numeric:tabular-nums}
-.wh{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 0;font-size:12px}.wh span{display:flex;gap:8px}.wh i{width:24px;height:24px;border-radius:4px;background:rgba(0,66,105,.07);color:#00385ccc;display:grid;place-items:center}
-.wd{display:grid;grid-template-columns:repeat(7,minmax(92px,1fr));gap:8px;padding:8px 16px 16px;overflow-x:auto}.wd li{height:137px;border:1px solid var(--b);border-radius:8px;padding:8px;font-size:12px;line-height:18px;display:flex;flex-direction:column;gap:4px}.wd li.off{background:#f1f1f3}.wd li.on{border-color:var(--g);background:rgba(43,182,115,.05)}
-.wd p{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--grey)}.wd p b{font-size:16px;line-height:24px;font-weight:500;color:var(--t)}.wd small{font-size:12px;color:var(--grey)}.wd em{font-style:normal;border-radius:99px;background:rgba(0,66,105,.07);padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-.dn{display:grid;grid-template-columns:1fr 1fr}.dn .ct{height:56px;padding:0 16px;white-space:nowrap}.dn svg{display:block;margin:32px auto 16px;width:170px;height:170px;max-width:80%}.lg{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px;font-size:12px;padding:0 8px 16px}.lg span{display:flex;align-items:center;gap:4px;white-space:nowrap}.lg span::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
-.td{padding:16px;display:grid;gap:8px}.td h3{font-size:16px;font-weight:500}.td .f{display:flex;gap:16px;margin-bottom:4px}.td .f span{flex:0 1 200px;height:32px;border:1px solid var(--cb);border-radius:4px;color:#00203359;padding:4px 10px}.td .f i{width:32px;height:32px;border:2px solid var(--g);border-radius:4px;color:var(--g);display:grid;place-items:center}.td .empty{margin:0;padding:24px}
-.lt:empty{display:none}.lt{padding:16px;display:grid;gap:16px}.lt b{display:block;font-weight:500}.lt small{font-size:12px;color:var(--grey)}.l2 .empty{margin:16px}
-/* карточка записи */
-.ph{background:#fff;padding:24px 24px 0;border-bottom:1px solid var(--b)}
-.ph .r{display:flex;gap:16px;align-items:center;justify-content:space-between}.ph h2{font-size:20px;line-height:1.5;font-weight:600}.ph .nm{display:flex;gap:16px;align-items:center}.ph .nm p{color:var(--grey)}
-.sq{width:32px;height:32px;border:1px solid var(--b);background:#fff;border-radius:4px;color:var(--grey);padding:0;flex:none;display:grid;place-items:center}.sq.cl{border:0}
-.bs{display:flex;gap:16px;flex:none}
-.bt{border:0;border-radius:4px;min-height:40px;padding:0 16px;font-size:16px;line-height:24px;background:var(--g);color:#fff;white-space:nowrap}.bt:not(:disabled):hover{background:#00964d}
-.bt.p2{background:#fff;color:var(--g);border:2px solid var(--g)}.bt.p2:hover{background:#fff!important;color:#3ed18a;border-color:#3ed18a}
-.bt:disabled{background:rgba(0,66,105,.07);color:rgba(0,32,51,.42);cursor:not-allowed}
-.tabs{display:flex;gap:16px;overflow-x:auto;margin-top:16px;padding:0 4px}
-.tabs button{flex:none;border:0;background:none;padding:0;height:40px;font-size:16px;white-space:nowrap;color:var(--grey)}.tabs .on{color:var(--t);box-shadow:inset 0 -2px var(--g)}.tabs button:hover{color:var(--t)}
-.cols{display:flex;background:#fff;min-height:calc(100% - 135px)}.cols>:first-child{flex:792 1 0;max-width:792px}.cols>:last-child{flex:658 1 0;border-left:1px solid var(--b)}
-.cols .ct{height:64px;padding:0 16px}.cols .ct>span{white-space:nowrap;display:flex;align-items:center;gap:8px}.cols .ct .i{color:var(--grey)}
-.sws{display:flex;gap:8px 12px;font-weight:400}@media(min-width:801px) and (max-width:1500px){.cols .sws .sw{font-size:14px;gap:6px}.cols .ff{gap:4px}}
-.teeth{overflow-x:auto;padding:12px 16px 16px;display:grid;gap:8px;scrollbar-width:thin}.teeth div{display:flex;gap:8px;width:max-content}.teeth i{width:40px;height:40px;border-radius:4px;background:rgba(235,236,238,.5);font:14px/40px Inter,Arial,sans-serif;text-align:center;border:1px solid transparent;line-height:38px}.teeth i.p{border-color:rgba(255,147,21,.4);background:rgba(255,147,21,.16)}
-.big .teeth{padding:32px 32px 16px}
-.inf{padding:16px}.inf header{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--b);margin-bottom:12px;font-size:18px;font-weight:600}.inf .kv{gap:12px}
-.st{color:#ff9315;border:1px solid #ff9315;border-radius:4px;padding:6px 8px;font-size:14px;line-height:21px;font-weight:400}
-.ff{display:flex;gap:8px}.ff i,.sg{font:400 14px/28px Inter,Arial,sans-serif;border-radius:4px;padding:0 8px;background:#f2f4f4;white-space:nowrap}.sg.o{color:#c96a00;background:rgba(255,147,21,.12)}.sg.g{color:#1b8f57;background:rgba(43,182,115,.12)}
-.al{padding:8px 16px;display:grid;gap:16px}.al li{display:flex;align-items:center;gap:12px}.al li::before{content:"";width:4px;height:40px;border-radius:8px;background:#9ad0f5;flex:none}.al p{flex:1;font-weight:500}.al small{display:block;font-size:12px;font-weight:400;color:var(--grey);line-height:18px}
-/* планы */
-.pls{background:#fff;min-height:calc(100% - 135px)}.pls>p{padding:20px;border-bottom:1px solid var(--b);color:var(--grey)}
-.plan{position:relative;padding:20px;display:grid;gap:8px}.plan::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#9ad0f5}.plan>div{display:flex;justify-content:space-between;gap:12px;align-items:center}.plan b{font-weight:500;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.plan b em{font:400 12px/18px Inter,Arial,sans-serif;background:#9ad0f5;border-radius:4px;padding:0 8px}.plan small{font-size:12px;color:var(--grey)}
-.chip{font-size:12px;line-height:18px;border-radius:4px;padding:0 8px 0 4px;background:color-mix(in srgb,var(--c) 16%,#fff);display:inline-flex;gap:4px;align-items:center;white-space:nowrap;flex:none}.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
-/* окно «Начать прием» */
-.ov{position:fixed;inset:48px 0 0;background:rgba(0,0,0,.6);z-index:5;display:flex;align-items:safe center;justify-content:center;padding:20px 16px;overflow-y:auto}
-.md{background:#fff;width:min(1024px,90%);border-radius:4px;box-shadow:0 8px 24px #00203329;margin:auto;font-size:16px}
-.md header{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;background:rgba(0,32,51,.05);padding:20px 56px 20px 20px;font-size:18px;line-height:22px;color:var(--grey);position:relative}.md header b{color:var(--t);font-weight:600}
-.md header button{position:absolute;right:16px;top:14px;width:32px;height:32px;border:0;background:none;color:var(--grey);display:grid;place-items:center;padding:0}
-.md .bd{padding:20px;display:grid;gap:24px}
-.cons{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}.cons p{font-size:20px;font-weight:600}.cons .sp{border-radius:4px;padding:4px 12px;line-height:32px}.cons .sp+.sp{background:rgba(218,255,246,.8);margin-left:-4px}
-.push{margin-left:auto}
-.sw{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:0;min-height:32px;color:var(--ink);font-size:16px;white-space:nowrap}.sw::before{content:"";width:32px;height:20px;border-radius:10px;border:2px solid var(--cb);background:radial-gradient(circle at 9px 8px,rgba(0,66,105,.28) 5.5px,#0000 6px)}
-.sw[aria-checked=true]::before{border-color:var(--g);background:radial-gradient(circle at 20px 8px,#fff 5.5px,#0000 6px) var(--g)}
-.as{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end}.as .sw{min-height:40px}
-.sl{position:relative;width:min(380px,100%)}.sl.w{width:min(560px,100%)}.sl>label,.lb{display:block;color:var(--grey);margin-bottom:6px}.lb{color:rgba(0,32,51,.6);margin-bottom:8px}.lb s{color:#eb3333;text-decoration:none}
-.sl>button{width:100%;height:40px;border:1px solid var(--cb);border-radius:4px;background:#fff;text-align:left;padding:0 36px 0 12px;position:relative;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sl>button:hover{border-color:rgba(0,66,105,.52)}.sl>button[aria-expanded=true]{border-color:#3ed18a}.sl>button::after{content:"";position:absolute;right:14px;top:17px;border:5px solid transparent;border-top-color:#00385ccc}.sl>button[aria-expanded=true]::after{top:11px;border-color:transparent transparent #00385ccc}
-.sl>button.no{color:rgba(0,32,51,.5)}.sl>button:disabled{background:rgba(0,66,105,.07);border-color:transparent;color:rgba(0,32,51,.35);cursor:not-allowed}
-.dd{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#fff;border-radius:4px;box-shadow:0 4px 16px #00203333;z-index:4;padding:4px 0;max-height:min(360px,50vh);overflow-y:auto}
-.dd button{display:block;width:100%;border:0;background:none;text-align:left;padding:8px 12px;min-height:40px;border-left:2px solid transparent}.dd button:hover{background:#f2f4f4;border-left-color:var(--g)}.dd .empty{border:0;margin:0;padding:14px}
-.dd span{display:flex;justify-content:space-between;gap:12px;font-size:14px;align-items:center}.dd span b{font-weight:500}.dd span+span{margin-top:4px}.dd small{font-size:12px;color:var(--grey)}
-.rg{display:flex;gap:24px}.rd{display:flex;align-items:center;gap:8px;border:0;background:none;min-height:24px;padding:0;font-size:14px;color:var(--ink)}.rd::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--cb)}.rd[aria-checked=true]::before{border-color:var(--g);background:radial-gradient(circle,var(--g) 3.2px,#0000 3.8px)}.rd:disabled{color:rgba(0,32,51,.4);cursor:not-allowed}.rd:disabled::before{border-color:transparent;background:rgba(0,66,105,.07)}
-.pi{display:grid;gap:8px;font-size:14px}.pol{background:#f7f8fa;border-radius:8px;padding:16px 20px;display:grid;gap:16px}.pol b{font-size:18px;font-weight:600;line-height:27px}.pol div{display:grid;grid-template-columns:174px 1fr;gap:50px}.pol span{color:var(--grey)}
-.cm{background:#f7f8fa;border-radius:8px;padding:16px 20px;color:var(--grey);display:grid;grid-template-columns:minmax(150px,25%) 1fr;gap:12px}.cm b{color:var(--t);font-weight:400}
-.md footer{display:flex;justify-content:flex-end;gap:16px;padding:20px;border-top:1px solid var(--b)}
-/* экран приёма */
-.tr{padding:24px 32px 0;background:#fff;margin-bottom:16px}.tr .h{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:20px;font-weight:500}.tr .h .bdg{background:#ff8f00;color:#fff;font-size:12px;font-weight:600;letter-spacing:.05em;line-height:20px;border-radius:4px;padding:0 6px}.tr>p{color:var(--grey);padding-bottom:8px;border-bottom:1px solid var(--b)}
-.nv{display:flex;gap:24px;overflow-x:auto;padding:16px 0 0}.nv button{flex:none;border:0;background:none;padding:0 0 6px;font-size:16px;line-height:22px;white-space:nowrap;min-height:34px;color:var(--grey);display:flex;align-items:center}.nv .dn1{color:var(--t)}.nv .cur{color:var(--g)}.nv .off{opacity:.55;cursor:not-allowed}
-.scr{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:16px;padding:0 20px 16px;align-items:start}.scr>section,.one{background:#fff;border-radius:8px}.scr .hl{display:grid;gap:16px}.scr .hl>*{background:#fff;border-radius:8px}.scr .ft{padding:20px;text-align:right}
-.big{min-height:420px}.big .sws{padding:0 32px 16px}.big h3{font-size:18px;font-weight:600;padding:8px 32px 0}
-.one{margin:0 20px 16px;min-height:420px;display:flex;flex-direction:column}.one .ft{margin-top:auto;padding:20px;border-top:1px solid var(--b);display:flex;justify-content:flex-end;gap:16px}
-.out{margin:16px 32px;padding:14px 16px;border:1px dashed #a9afb8;border-radius:8px;color:var(--grey)}.one .out{margin:20px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:4px;padding:12px 18px;z-index:9;width:max-content;max-width:90%}
-@media(max-width:1279px){.who div{display:none}.sch{width:330px}.l1,.l2{grid-template-columns:minmax(0,1fr)}.l1>:first-child,.l2>:first-child{border-right:0;border-bottom:1px solid var(--b)}.cols{flex-direction:column}.cols>:first-child{max-width:none}.cols>:first-child,.cols>:last-child{flex:none;border-left:0}.cols>:last-child{border-top:1px solid var(--b)}.tags{gap:5px}.tags .tg{padding:0 5px}.ph .r{flex-wrap:wrap}}
-@media(max-width:800px){.stage{overflow-y:auto}.mis{height:auto;grid-template-columns:minmax(0,1fr)}.side{display:none}.hd{height:auto;flex-wrap:wrap;padding:8px 16px;gap:4px 16px}.hd nav{order:3;flex-basis:100%}.hd nav button{height:36px}.wk{margin-left:auto}.work{flex-direction:column}.sch{width:100%;border-right:0;border-bottom:8px solid #f2f4f5}.cal{flex:none;height:340px}.con{flex:none;overflow:visible}.tags{gap:8px}.scr{grid-template-columns:minmax(0,1fr);padding:0 12px 16px}.push{margin-left:0}.one .bt{white-space:normal;padding:8px 12px}.bs{width:100%}.bs .bt{flex:1}.ov{padding:12px 8px}.md{width:100%}.ph{padding:16px 16px 0}.tr{padding:16px 16px 0}.pol div,.cm{grid-template-columns:1fr;gap:2px}.cm{padding:12px 16px}.cols .ct{height:auto;flex-wrap:wrap;padding:12px 16px}.sws{flex-wrap:wrap}.big .teeth{padding:16px}.big h3,.big .sws{padding-left:16px}.out{margin:16px}.dn{grid-template-columns:minmax(0,1fr)}.wh{flex-wrap:wrap}}
+:root{color-scheme:light;--ink:#002033;--g:#2bb673;--gd:#146c43;--grey:#5b616d;--b:#dfe3e8}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:inherit}a:focus-visible,summary:focus-visible{outline:3px solid #3ed18a;outline-offset:3px}
+.w{max-width:1240px;margin:auto;padding:0 24px}
+header{background:var(--ink);color:#fff}header .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:24px 56px;align-items:center;padding-block:44px}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.08;font-weight:650;margin:0;letter-spacing:-.02em;text-wrap:balance}
+header p{margin:14px 0 0;color:#c9d6de;max-width:56ch}
+.go{background:#fff;color:var(--ink);border-radius:8px;padding:20px 24px 24px}.go small{color:var(--grey);font-size:14px}.go b{display:block;font-size:22px;line-height:1.25;font-weight:600;margin:2px 0 16px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 20px;border-radius:4px;background:#168a51;color:#fff;font-weight:550;text-decoration:none}.btn:hover{background:var(--gd)}
+.bar{height:8px;border-radius:4px;background:#e5eaee;margin:18px 0 6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
+section{padding:36px 0 4px}section+section{border-top:1px solid var(--b);margin-top:32px}h2{font-size:26px;line-height:1.2;font-weight:600;margin:0 0 20px;letter-spacing:-.01em}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,272px),1fr));gap:32px 24px}
+article{display:flex;flex-direction:column}article>a{text-decoration:none;display:block}
+.im{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:center;border:1px solid var(--b);border-radius:8px;background:#f2f4f5}article>a:hover .im{border-color:var(--g);box-shadow:0 0 0 1px var(--g)}
+h3{font-size:19px;line-height:1.3;font-weight:600;margin:12px 0 0}article>a:hover h3{color:var(--gd);text-decoration:underline;text-underline-offset:3px}article p{margin:4px 0 0;color:var(--grey);font-size:15px}
+.st{font-size:14px;margin-top:10px!important;font-weight:550;color:var(--ink)!important}.st.ok{color:var(--gd)!important}
+details{margin-top:2px;font-size:15px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--gd);text-decoration:underline;text-underline-offset:3px;list-style:none}summary::-webkit-details-marker{display:none}
+ol{list-style:none;margin:0;padding:0}ol a{display:flex;justify-content:space-between;gap:12px;min-height:44px;align-items:center;border-top:1px solid var(--b);text-decoration:none}ol a:hover{color:var(--gd);text-decoration:underline}ol small{color:var(--gd);font-size:13px}
+footer{margin-top:44px;background:#f2f4f5;color:var(--grey);font-size:14px}footer .w{padding-block:22px}footer p{margin:0;max-width:85ch}
+#fr{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+@media(max-width:800px){header .w{grid-template-columns:minmax(0,1fr);padding-block:28px}.w{padding-inline:16px}}
 </style></head><body>
-<div id="app"></div><div id="spot" hidden></div><div id="tip" role="dialog" aria-live="polite" hidden></div><div id="dlg" hidden></div>
+<div id="hub"><header><div class="w"><div><h1>Обучение врачей работе в МИС</h1><p>Десять отдельных блоков, по одному на каждый этап приёма. Проходите по порядку или откройте только то, что нужно сейчас.</p></div><div class="go" id="go"></div></div></header>
+<main class="w" id="ls"></main>
+<footer><div class="w"><p>Пациенты, услуги и цены вымышлены. Экраны воссозданы по страницам МИС и упрощены, с рабочей системой тренажёры не связаны. Отметки о прохождении хранятся только в этом браузере.</p></div></footer></div>
+<iframe id="fr" title="Блок обучения" hidden></iframe>
+<script src="kurs.js"></script>
 <script>{
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const today=new Date(),D=new Intl.DateTimeFormat('ru',{day:'2-digit',month:'2-digit',year:'numeric'}).format(today);
-const longD=today.toLocaleDateString('ru',{day:'numeric',month:'long',year:'numeric'}).replace(/\s?г\.$/,'')+' г.';
-const dayD=today.toLocaleDateString('ru',{weekday:'short'})+', '+today.toLocaleDateString('ru',{day:'2-digit',month:'short'});
-const ago=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return new Intl.DateTimeFormat('ru',{day:'2-digit',month:'2-digit',year:'numeric'}).format(d)};
-const age=b=>{const[d,m,y]=b.split('.').map(Number);return today.getFullYear()-y-((today.getMonth()+1)*100+today.getDate()<m*100+d?1:0)};
-const yrs=n=>n%10==1&&n%100!=11?'год':n%10>1&&n%10<5&&(n%100<10||n%100>20)?'года':'лет';
-const mins=t=>{const[h,m]=t.split(':');return h*60+ +m},hm=n=>String(n/60|0).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
-const A=[
-{id:48209,t:'09:00',d:60,fio:'Соколова Мария Петровна',b:'14.03.1965',init:1,pay:0,why:'Консультация терапевта',c:'#9ad0f5',com:'-',tid:31074,plans:[],hist:[]},
-{id:48210,t:'10:00',d:60,fio:'Соколова Марина Игоревна',b:'02.06.1992',init:1,pay:0,why:'Первичная консультация',c:'#ffe27a',com:'Аллергия на лидокаин',tid:31075,plans:[],hist:[]},
-{id:48211,t:'11:00',d:60,fio:'Кузнецов Павел Андреевич',b:'19.09.1974',init:0,pay:0,why:'Продолжение лечения',c:'#b6e3a8',com:'Второй визит по лечению кариеса',tid:31076,hist:[14],plans:[{id:101,n:'Лечение кариеса',s:1,sum:18400,d:ago(14)},{id:102,n:'Коронка на зуб 46',s:0,sum:42000,d:ago(9)}]},
-{id:48212,t:'12:15',d:60,fio:'Ибрагимова Лейла Рустамовна',b:'27.01.1997',init:1,pay:1,why:'Острая боль',c:'#f7b7b2',com:'Полис СК «Пример», гарантийное письмо №118',sk:'Согласован приём терапевта',tid:31077,plans:[],hist:[],pol:[{id:1,co:'СК «Образец»',n:'ОБР-000451',e:'31.12.'+(today.getFullYear()+1),pr:'Базовая'},{id:2,co:'СК «Пример»',n:'ПРМ-770218',e:'30.06.'+(today.getFullYear()+1),pr:'Стоматология Плюс'}],gl:[{id:97,p:2,d:ago(40)},{id:118,p:2,d:ago(3)}]},
-{id:48213,t:'15:00',d:60,fio:'Громов Илья Сергеевич',b:'08.11.1985',init:0,pay:0,why:'Продолжение лечения',c:'#b6e3a8',com:'Пациент обдумал план, готов начать',tid:31078,hist:[6],plans:[{id:103,n:'Лечение пульпита',s:0,sum:26900,d:ago(6)}]},
-{id:48214,t:'16:30',d:60,fio:'Белова Анна Олеговна',b:'30.04.2001',init:1,pay:0,why:'Осмотр',c:'#d9c6f2',com:'-',tid:31079,plans:[],hist:[]}];
-const AS=[{id:1,n:'Ким Дарья Олеговна'},{id:2,n:'Лебедев Артём Юрьевич'}],PS=[['Не утвержден','#747883'],['Не выполнен','#FF9315']];
-const by=i=>A.find(a=>a.id==i),sum=n=>n.toLocaleString('ru')+' ₽';
-// шаги тура: t цель, h что сделать, w зачем; i=шаг с кнопкой «Дальше»; x=только для подсказок в проверке
-const ev=(id,h,w)=>({t:'ev'+id,h,w,ok:s=>s.open==id||s.tr==id});
-const info=(t,h,w,b)=>({i:1,t,h,w,b});
-const press=w=>({t:'go',h:'Нажмите «Начать прием»',w,ok:s=>s.modal||s.tr});
-const secOff={x:1,t:'sec',h:'Выключите «Текущее лечение»',w:'Это первый приём, готового плана нет.',ok:s=>s.tr||!s.f.sec};
-const secOn=w=>({t:'sec',h:'Включите «Текущее лечение»',w,ok:s=>s.tr||s.f.sec});
-const pay=p=>({x:1,t:'pay'+p,h:`Верните оплату «${p?'ДМС':'Наличные'}»`,w:'Так указано в задании.',ok:s=>s.tr||s.f.pay==p});
-const pick=(k,id,key,h,w,h2,w2)=>[{t:k,h,w,ok:s=>s.tr||s.sel==k||s.f[key]==id},{t:`o-${k}-${id}`,h:h2,w:w2,ok:s=>s.tr||s.f[key]==id}];
-const asst=(id,w)=>pick('asst',id,'as','Откройте список ассистентов',w||'Без этого поля кнопка «Начать» останется серой.','Выберите: '+AS[id-1].n.split(' ').slice(0,2).join(' '),'В списке только те, кто сегодня в вашей смене.');
-const fin=w=>({t:'fin',h:'Нажмите «Начать»',w,ok:s=>!!s.tr});
-const M=[
-{a:48210,now:'09:55',n:'Первичный приём',btn:'Начать',intro:'Сейчас 09:55. На 10:00 записана Соколова Марина, она у вас впервые. Платит наличными, помогает ассистент Ким Дарья.',
- want:{sec:0,as:1,pay:0},land:'diagnoses',
- st:[ev(48210,'Нажмите на пациентку','Это расписание на сегодня. Выше записана почти тёзка, поэтому сверяйте имя и время.'),
- info('com','Прочитайте комментарий','Здесь оператор пишет важное. У пациентки аллергия на лидокаин.'),
- press('Откроется окно, где задают условия приёма.'),
- secOff,pay(0),
- info('sec','Этот переключатель не трогайте','«Текущее лечение» включают, когда план лечения уже есть. Пациентка пришла впервые.'),
- ...asst(1),
- info('pay0','Проверьте оплату','Система взяла её из записи: наличные. Всё верно, менять не нужно.'),
- fin('Всё заполнено, кнопка стала активной.'),
- info('ndiagnoses','Приём начат','Открылся первый этап, «Диагнозы». С него начинается любой первичный приём.')]},
-{a:48211,now:'10:58',n:'Повторный приём по плану',btn:'Продолжить',intro:'Сейчас 10:58. На 11:00 записан Кузнецов Павел. Вы лечите ему кариес по утверждённому плану. Наличные, ассистента сегодня нет.',
- want:{sec:1,plan:101,no:1,pay:0},land:'services',
- st:[ev(48211,'Нажмите на пациента','Буква «В» на карточке означает, что пациент повторный.'),press('Окно то же, но заполняется иначе.'),
- secOn('Пациент продолжает лечение, план у него уже есть. Появится поле для выбора плана.'),pay(0),
- ...pick('plan',101,'plan','Откройте список планов','Нужно указать, по какому плану идёт приём.','Выберите «Лечение кариеса»','«Не выполнен» значит, что план утверждён и лечение идёт. «Не утвержден» значит, что его ещё не приняли.'),
- {t:'noas',h:'Включите «Без ассистента»',w:'Ассистента нет. Если это не отметить, «Начать» не сработает.',ok:s=>s.tr||s.f.no},
- fin('План выбран, ассистент не нужен.'),
- info('nserv','Сразу открылись «Услуги»','План утверждён, поэтому заново ставить диагноз и составлять план не нужно.')]},
-{a:48212,now:'12:10',n:'Приём по ДМС',btn:'Продолжить',intro:'Сейчас 12:10. На 12:15 записана Ибрагимова Лейла, первый приём по ДМС. Полис и гарантийное письмо указаны в комментарии оператора. Помогает Лебедев Артём.',
- want:{sec:0,as:2,pay:1,pol:2,gl:118},land:'diagnoses',
- st:[ev(48212,'Нажмите на пациентку','Буква «Д» в зелёной рамке означает приём по ДМС.'),press('В окне появятся данные полиса.'),secOff,pay(1),
- info('opc','Прочитайте комментарий оператора','Нужен полис СК «Пример» и письмо №118. А система подставила другую страховую.'),
- ...pick('pol',2,'pol','Откройте список полисов','У пациентки их два, система всегда ставит первый.','Выберите СК «Пример»','Именно эту страховую указал оператор.'),
- ...pick('gl',118,'gl','Откройте гарантийные письма','Поле появляется, если у полиса есть письма. Система не напомнит, если его пропустить.','Выберите письмо №118','Номер из комментария оператора.'),
- ...asst(2,'Это поле обязательно и для ДМС.'),
- fin('Полис, письмо и ассистент указаны верно.'),
- info('dms','Приём идёт по ДМС','Эта метка видна на всех этапах приёма.')]},
-{a:48209,now:'13:30',n:'Отложенный приём',btn:'Продолжить',intro:'Сейчас 13:30. Утром вы начали приём Соколовой Марии, поставили диагноз и прервались. Теперь нужно к нему вернуться.',
- land:'treatment_plans',
- st:[{t:'fstop',h:'Нажмите «Отложен»',w:'Останутся яркими приёмы, которые начаты, но не завершены.',ok:s=>s.fl=='stop'||s.open==48209||s.tr},ev(48209,'Нажмите на пациентку','Соколова Мария, 09:00.'),{t:'go',h:'Нажмите «Продолжить прием»',w:'Приём уже начат, поэтому кнопка называется иначе. Заполнять ничего не придётся.',ok:s=>!!s.tr},
- info('ntreatment_plans','Вы там, где остановились','Диагноз уже поставлен, поэтому открылся следующий этап, «Планы лечения».')]},
-{a:48213,now:'14:56',n:'План ещё не утверждён',btn:'Продолжить',intro:'Сейчас 14:56. На 15:00 записан Громов Илья. В прошлый раз вы составили ему план «Лечение пульпита», он обещал подумать. Наличные, помогает Ким Дарья.',
- want:{sec:1,plan:103,as:1,pay:0},land:'treatment_plans',
- st:[ev(48213,'Нажмите на пациента','Сначала проверим, утверждён ли его план.'),{g:1,t:'tplans',h:'Откройте «Планы лечения»',w:'Здесь все планы пациента и их статусы.',ok:s=>s.tab=='plans'||s.modal||s.tr},
- info('pl103','Посмотрите на статус','«Не утвержден»: пациент ещё не согласился на этот план. Начать приём по нему всё равно можно.'),
- press('Статус проверили, начинаем.'),secOn('План уже составлен, приём пойдёт по нему.'),pay(0),
- ...pick('plan',103,'plan','Откройте список планов','Выберем план из прошлого приёма.','Выберите «Лечение пульпита»','Неутверждённые планы тоже есть в списке.'),
- ...asst(1),fin('Всё заполнено.'),
- info('nserv','«Услуги» пока закрыты','По неутверждённому плану лечить нельзя, поэтому открылись «Планы лечения».'),
- info('acc','Сначала нужно принять план','Когда пациент согласится, врач нажмёт эту кнопку, и «Услуги» откроются.')]}];
-const KEY='mis-trainer-start-v2';
-let P={mode:'learn',m:0,res:[],learn:[],name:'',err:0,hint:0};
-try{P={...P,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
-let S,lastT='',t0=Date.now();
-const form=a=>({sec:false,as:null,no:false,pay:a.pay,plan:null,pol:a.pol?a.pol[0].id:null,gl:null});
-const fresh=()=>{const s={open:null,tr:null,modal:false,sel:null,tab:'common',fl:'plan',seen:[],msg:'',show:false,win:false,dlg:'intro',started:{48209:{steps:1,stage:'treatment_plans'}},scr:null,toast:'',f:form(A[0])};
- const at=mins(M[P.m].now);if(at>600)[48210,48211,48212].forEach((i,n)=>{if(i!=M[P.m].a&&mins(by(i).t)<at-5)s.started[i]={steps:0,stage:M[n].land,f:{...form(by(i)),...M[n].want}}});return s};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch{}};
-const steps=()=>M[P.m].st.filter(x=>P.mode=='learn'?!x.x:!x.i&&!x.g);
-const cur=()=>steps().findIndex((x,i)=>x.i?!S.seen.includes(i):!x.ok(S));
-const go=()=>{S=fresh();lastT='';t0=Date.now();save();draw()};
-const bad=t=>{if(P.mode=='learn')return;S.msg=t;P.err++;save()};
-const score=r=>Math.max(0,100-15*r.err-10*r.hint);
-function check(){ if(S.win||cur()>=0)return; S.win=true;S.show=false;
- const r={err:P.err,hint:P.hint};if(P.mode=='exam')P.res[P.m]=r;else P.learn[P.m]=r;save()}
-// ---------- полоса сверху, карточки и тур
-const pct=()=>Math.round(P.res.reduce((s,r)=>s+(r?score(r):0),0)/5);
-function bar(){const L=P.mode=='learn',m=M[P.m];
- return `<header class="bar">${L?`<p>Тренажёр «Начало приёма» <span>· ${P.m+1} из 5: ${m.n}</span></p>`:`<p>Проверка, ${P.m+1} из 5. <span>${m.intro} ${P.m==3?'Вернитесь к приёму.':'Начните приём.'}</span></p>`}${L?'':S.win?'<button class="btn" data-a="next">Дальше</button>':'<button class="btn" data-a="hint">Подсказка</button>'}<button class="btn alt" data-a="menu">Все задания</button>${S.msg?`<p class="er" role="alert">${S.msg}</p>`:''}${S.win&&!L?'<p class="er ok">Верно, приём начат.</p>':''}</header>`}
-function dialog(){const L=P.mode=='learn',m=M[P.m],d=S.dlg;if(!d)return'';
- if(d=='intro')return `<div class="box" role="dialog" aria-modal="true">${P.m==0&&L?`<h1>Научимся начинать приём</h1><p>Перед вами копия экрана МИС. Нажимайте то, что подсвечено: подсказка рядом объяснит, что это и зачем.</p>`:`<h2>${L?m.n:'Проверка: '+m.n.toLowerCase()}</h2>`}<p>${m.intro}</p>${L?'':'<p>Теперь без подсветки. Подсказка снимает 10 баллов, ошибка 15.</p>'}<button class="btn" data-a="begin">${L?m.btn:'Начать'}</button></div>`;
- if(d=='menu')return `<div class="box" role="dialog" aria-modal="true"><h2>Все задания</h2><ol>${M.map((x,k)=>`<li><button data-a="m:${k}">${x.n}<span>${P.learn[k]?'пройдено':k==P.m&&L?'сейчас':''}</span></button></li>`).join('')}<li><button data-a="exam">Проверить себя без подсказок<span>5 заданий</span></button></li></ol>
- <details><summary>Памятка врачу</summary><p>Первый приём: «Текущее лечение» выключено, начинаем с диагнозов.</p><p>Приём по плану: «Текущее лечение» включено, план выбран. Утверждённый план ведёт в «Услуги», неутверждённый в «Планы лечения».</p><p>Ассистента нужно выбрать или отметить «Без ассистента».</p><p>При смене способа оплаты выбранный план сбрасывается.</p><p>При ДМС проверьте, тот ли полис подставлен, и выберите гарантийное письмо.</p><p>Приём на будущую дату начать нельзя.</p></details>
- <details><summary>О тренажёре</summary><p>Пациенты, врачи, полисы и суммы вымышлены. Экран воссоздан по коду МИС и упрощён. С рабочей системой тренажёр не связан.</p></details><button class="btn" data-a="shut">Вернуться</button></div>`;
- if(L)return `<div class="box" role="dialog" aria-modal="true"><h2>Вы прошли все пять ситуаций</h2><p>Теперь попробуйте то же самое сами, без подсветки. В конце увидите оценку.</p><button class="btn" data-a="exam">Проверить себя</button><button class="btn alt" data-a="m:0">Пройти ещё раз</button></div>`;
- return `<div class="box" role="dialog" aria-modal="true"><div class="big">${pct()}</div><p>баллов из 100. ${pct()>=80?'Проверка пройдена.':'Для зачёта нужно 80. Повторите задания, где были ошибки.'}</p><ol>${M.map((x,k)=>{const q=P.res[k]||{err:0,hint:0};return `<li><div>${x.n}<span>${score(q)}${q.err||q.hint?` (ошибок ${q.err}, подсказок ${q.hint})`:''}</span></div></li>`}).join('')}</ol><label for="nm">Фамилия и имя</label><input id="nm" autocomplete="name" value="${esc(P.name)}"><button class="btn" data-a="copy">Скопировать результат</button><button class="btn alt" data-a="exam">Ещё раз</button><button class="btn alt" data-a="menu">Все задания</button><p id="cp" role="status"></p></div>`}
-const $=i=>document.getElementById(i),spot=$('spot'),tip=$('tip'),dlg=$('dlg');
-const target=()=>{if(!S||S.dlg||S.win&&P.mode=='exam'||P.mode=='exam'&&!S.show)return null;const x=steps()[cur()];return x?{x,e:document.querySelector(`#app [data-t="${x.t}"]`)}:null};
-function tour(){const g=target();if(!g||!g.e){spot.hidden=tip.hidden=true;return}
- const {x,e}=g,i=cur(),n=steps().length,L=P.mode=='learn',key=P.mode+P.m+':'+i;
- spot.hidden=tip.hidden=false;spot.className=L?'':'soft';
- if(key!=lastT){tip.classList.remove('no');
-  tip.innerHTML=`<i></i><small>${L?`Шаг ${i+1} из ${n}`:'Подсказка'}</small><h2>${x.h}</h2><p>${x.w}</p>${L?`<div class="r">${x.i?`<button class="btn" data-a="seen">${i==n-1?(P.m<4?'Следующий пациент':'Закончить'):'Дальше'}</button>`:'<button class="lk" data-a="auto">Показать, как это сделать</button>'}</div>`:''}`;
-  e.scrollIntoView({block:'center',inline:'nearest'});lastT=key;if(L&&x.i)tip.querySelector('.btn').focus({preventScroll:true})}
- place(e)}
-function place(e){const r=e.getBoundingClientRect(),p=5,W=innerWidth,H=innerHeight,tw=tip.offsetWidth,th=tip.offsetHeight,gap=24,a=tip.querySelector('i');
- const sl=Math.max(7,r.left-p),sr=Math.min(W-7,r.right+p);Object.assign(spot.style,{left:sl+'px',top:r.top-p+'px',width:sr-sl+'px',height:r.height+2*p+'px'});
- const cl=(v,lo,hi)=>Math.max(lo,Math.min(v,hi)),cx=r.left+r.width/2,cy=r.top+r.height/2;let x,y,s;
- if(r.right+gap+tw<W-8)s='r';else if(r.left-gap-tw>8)s='l';else if(r.bottom+gap+th<H-8)s='b';else if(r.top-gap-th>8)s='t';else s=cy>H/2?'t':'b';
- if(s=='r'||s=='l'){x=s=='r'?r.right+gap:r.left-gap-tw;y=cl(cy-th/2,10,H-th-10)}else{x=cl(cx-tw/2,12,W-tw-12);y=cl(s=='b'?r.bottom+gap:r.top-gap-th,8,H-th-8)}
- tip.style.left=x+'px';tip.style.top=y+'px';a.style.cssText=s=='r'||s=='l'?`top:${cl(cy-y-10,14,th-34)}px;${s=='r'?'left':'right'}:-9px`:`left:${cl(cx-x-10,14,tw-34)}px;${s=='b'?'top':'bottom'}:-9px`}
-const again=()=>{const g=target();g&&g.e&&place(g.e)};addEventListener('resize',again);addEventListener('scroll',again,true);
-// ---------- экран МИС
-const chip=s=>`<span class="chip" style="--c:${PS[s][1]}">${PS[s][0]}</span>`;
-const IC={health:'M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zm-2-12V5h4v5h5v4h-5v5h-4v-5H5v-4h5z',doc:'M6 2c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-5.707-5.707A1 1 0 0 0 13.586 2H6zm8 7a1 1 0 0 1-1-1V3.5L18.5 9H14zm-7 4h10v2H7v-2zm6 3H7v2h6v-2z',panel:'M7 5H3v6h4V5zM0 2h16v12H0V2zm2 2h12v8H2V4z',cal:'M5 1a1 1 0 0 0-1 1v1H2a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1h-2V2a1 1 0 1 0-2 0v1H6V2a1 1 0 0 0-1-1zM3 7h10v6H3V7z',left:'m6.407 8 4.297-4.297L9.29 2.289 3.579 8l5.71 5.711 1.415-1.414L6.407 8Z',right:'M9.594 8 5.297 3.703l1.414-1.414L12.423 8 6.71 13.711l-1.414-1.414L9.594 8Z',down:'M8 9.593 3.703 5.296 2.289 6.71 8 12.421l5.711-5.711-1.414-1.414L8 9.593Z',play:'M15 8 3 15V1l12 7Z',add:'M9 2H7v5H2v2h5v5h2V9h5V7H9V2z',check:'M6.799 10.417 3.124 7.08 1.779 8.56l5.215 4.737 7.739-9.223-1.532-1.286-6.402 7.63z',close:'m12 13.414 7.778 7.778 1.414-1.414L13.414 12l7.778-7.778-1.414-1.414L12 10.586 4.222 2.808 2.808 4.222 10.586 12l-7.778 7.778 1.414 1.414L12 13.414z',q:'M8 15A7 7 0 1 0 8 1a7 7 0 0 0 0 14zM6.692 6H5c0-1.8 1.283-3 3.2-3 1.786 0 3 1.145 3 2.7 0 1.01-.42 1.741-1.3 2.3-.83.518-1.16.747-1.16 1.393l.05.607H7.14l-.07-.62c-.081-1.077.368-1.635 1.23-2.18.805-.518 1-.774 1-1.4 0-.694-.508-1.185-1.3-1.185S6.73 5.26 6.692 6zm2.416 6.047c0 .707-.43 1.144-1.13 1.144s-1.136-.437-1.136-1.144c0-.713.437-1.15 1.136-1.15.7 0 1.13.437 1.13 1.15z'};
-const ico=(n,w=16)=>`<svg class="i" width="${w}" height="${w}" viewBox="0 0 ${['health','doc','close'].includes(n)?'24 24':'16 16'}" fill-rule="evenodd" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
-function sched(){const inc=A.filter(a=>S.started[a.id]),pl=A.filter(a=>!S.started[a.id]),on=S.fl=='plan'?pl:S.fl=='stop'?inc:[],col={plan:'#0011e4',stop:'#ff9315',complete:'#2bb673'};
- const y=a=>(mins(a.t)-540)*2.4;
- return `<div class="sch"><div class="tags"><button class="pn" data-a="out" aria-label="Свернуть панель">${ico('panel')}</button>${[['plan','По плану:',pl.length],['stop','Отложен:',inc.length],['complete','Завершено:',0]].map(([k,n,c])=>`<button data-t="f${k}" data-a="fl:${k}" class="tg ${S.fl==k?'on':''}" aria-pressed="${S.fl==k}" style="--c:${col[k]}">${n} ${c}</button>`).join('')}</div>
- <div class="day"><b>${dayD}${ico('cal')}</b><span>Учебная клиника, Учебный город</span></div><div class="cal" id="cal"><div class="hours">${[9,10,11,12,13,14,15,16,17].map(h=>`<div class="hr" style="top:${(h-9)*144}px">${String(h).padStart(2,'0')}:00</div>`).join('')}
- ${on.map(a=>`<i class="mark" style="top:${y(a)}px;height:${a.d*2.4}px;background:${col[S.fl]}"></i>`).join('')}
- ${A.map(a=>`<button class="ev ${on.includes(a)?'':'dim'} ${S.open==a.id?'sel':''}" data-t="ev${a.id}" data-a="open:${a.id}" style="top:${y(a)+3}px;height:${a.d*2.4-5}px;background:color-mix(in srgb,${a.c} ${S.open==a.id?30:20}%,#fff)"><div><span class="ic"><i class="s">${ico('check',12)}</i>${a.pay?'<i class="d">Д</i>':''}<i>${a.init?'Н':'В'}</i></span><span class="in"><b><span>${a.fio},</span><span>${age(a.b)}</span></b><em style="background:${a.c}">${a.why}</em></span></div><span class="tm"><span>${a.t} - ${hm(mins(a.t)+a.d)}</span><span>Зуева Н. В.</span></span></button>`).join('')}</div></div></div>`}
-const kv=r=>`<ul class="kv">${r.map(([k,v,t])=>`<li ${t?`data-t="${t}"`:''}><span>${k}</span><span>${v}</span></li>`).join('')}</ul>`;
-const PAY=['Наличные','ДМС'];
-const donut=(d,n)=>{let o=0;const C=2*Math.PI*68,t=d.reduce((s,x)=>s+x[1],0)||1;return `<svg viewBox="0 0 170 170" role="img" aria-label="Всего ${n}">${d.map(([l,v,c])=>{const q=v/t*C,r=`<circle cx="85" cy="85" r="68" fill="none" stroke="${c}" stroke-width="34" stroke-dasharray="${q} ${C-q}" stroke-dashoffset="${-o}" transform="rotate(-90 85 85)"/>`;o+=q;return v?r:''}).join('')}<text x="85" y="79" text-anchor="middle" font-size="12" fill="#747883">Всего</text><text x="85" y="111" text-anchor="middle" font-size="32" font-weight="600" fill="#1e1d22">${n}</text></svg><div class="lg">${d.map(([l,v,c])=>`<span style="--c:${c}">${l} ${v}</span>`).join('')}</div>`};
-function dash(){const n=A.find(a=>mins(a.t)>mins(M[P.m].now)),inc=A.filter(a=>S.started[a.id]);
- const mon=new Date(today);mon.setDate(mon.getDate()-(mon.getDay()+6)%7);const wk=[0,1,2,3,4,5,6].map(i=>{const d=new Date(mon);d.setDate(d.getDate()+i);return d}),fd=d=>d.toLocaleDateString('ru',{day:'2-digit',month:'short',year:'numeric'}).replace(/\s?г\.$/,'').replace('.','');
- return `<div class="dash"><div class="l1"><section><div class="ct"><span>Следующий прием</span><span class="cd" id="cd"></span></div>${kv([['ФИО пациента',n.fio],['Причина обращения',n.why],['Дата и время приема',D+' '+n.t],['Оплата',PAY[n.pay]],['Комментарий',n.com]])}</section>
- <section><div class="ct">Сводка по графику работы</div><div class="wh">Неделя с ${fd(wk[0])} по ${fd(wk[6])}<span><i>${ico('left',12)}</i><i>${ico('right',12)}</i></span></div><ul class="wd">${wk.map((d,i)=>{const t=d.toDateString()==today.toDateString(),w=i<5||t;return `<li class="${t?'on':w?'':'off'}"><p><b>${d.getDate()}</b>${d.toLocaleDateString('ru',{weekday:'short'})}</p>${w?`09:00 - 18:00<small>Кабинет 3</small><em>${AS[i%2].n}</em>`:''}</li>`}).join('')}</ul></section></div>
- <div class="l2"><section><div class="dn"><div><div class="ct">Пациенты за неделю</div>${donut([['Первичные',9,'#5fcaff'],['Повторные',14,'#ffa429']],23)}</div><div><div class="ct">Приемы за ${fd(today)}</div>${donut([['По плану',A.length-inc.length,'#0011e4'],['Отложены',inc.length,'#ff9315'],['Завершены',0,'#2bb673']],A.length)}</div></div>
- <div class="td"><h3>To-do лист</h3><div class="f"><span>Добавить задачу</span><i>${ico('add')}</i></div><p class="empty">Задач пока нет</p></div></section>
- <section><div class="ct">Отложенные приемы</div><ul class="lt">${inc.map(a=>`<li><b>${a.fio}</b><small>${D} в ${a.t}</small></li>`).join('')}</ul>${inc.length?'':'<p class="empty">Отложенных приемов пока нет</p>'}<div class="ct" style="border-top:1px solid var(--b)">Заказ-наряды</div><p class="empty">Заказ-нарядов пока нет</p></section></div></div>`}
-const tooth=a=>`<div>${a.map(n=>`<i>${n}</i>`).join('')}</div>`,TE=`<div class="teeth">${tooth([18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28])}${tooth([48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38])}</div>`;
-const SWS='<div class="sws"><button class="sw" role="switch" aria-checked="false" data-a="out">Детская челюсть</button><button class="sw" role="switch" aria-checked="false" data-a="out">Сегменты</button></div>';
-function card(){const a=by(S.open),st=S.started[a.id],tabs=[['common','Общая информация'],['plans','Планы лечения'],['history','История лечения'],['orders','Заказ-наряды']];
- let c;if(S.tab=='common')c=`<div class="cols"><section><div class="ct"><span>Зубная формула${ico('q')}</span>${SWS}</div>${TE}<div class="inf"><header>Информация о приеме<span class="st">Запланирован</span></header>${kv([['ФИО',a.fio],['Дата рождения',`${a.b} (${age(a.b)} ${yrs(age(a.b))})`],['Тип пациента',a.init?'Первичный':'Повторный'],['Дата и время приема',D+' '+a.t],['Причина обращения',a.why],['Оплата',PAY[a.pay]],...(a.pay?[]:[['Статус оплаты','Не оплачено']]),['Кто записал','Зуева Нина Викторовна'],['Комментарий к записи на прием',a.com,'com'],['Комментарий страховой компании','-']])}</div></section>
- <section><div class="ct">Приемы<div class="ff"><i>Отменен</i><i>Запланирован</i><i>Завершен</i></div></div><ul class="al"><li><p>Орлова Елена Павловна<small>Терапевт · ${D} в ${a.t}</small></p><span class="sg o">Запланирован</span></li>${a.hist.map(d=>`<li><p>Орлова Елена Павловна<small>Терапевт · ${ago(d)} в 12:00</small></p><span class="sg g">Завершен</span></li>`).join('')}</ul></section></div>`;
- else if(S.tab=='plans'){const n=a.plans.length;c=`<div class="pls"><p>${n} ${n==1?'план':n>1&&n<5?'плана':'планов'} · клик по плану - детализация справа</p>${a.plans.map(p=>`<div class="plan" data-t="pl${p.id}"><div><b>${p.n}<em>Терапевт</em></b><b>${sum(p.sum)}</b></div><div><small>${p.k||3} услуги · Орлова Елена Павловна · ${p.d}</small>${chip(p.s)}</div></div>`).join('')}</div>`}
- else c=`<div class="pls" style="padding-top:16px"><div class="empty">${S.tab=='orders'?'Заказ-нарядов пока нет':a.hist.length?'Просмотр прошлых приёмов в этот тренажёр не входит':'У пациента нет истории лечения'}</div></div>`;
- return `<div class="ph"><div class="r"><div class="nm"><button class="sq" data-a="sw:-1" aria-label="Предыдущий пациент">${ico('left',12)}</button><div><h2>${a.fio}, ${age(a.b)}</h2><p>${D} ${a.t} - ${hm(mins(a.t)+a.d)}</p></div><button class="sq" data-a="sw:1" aria-label="Следующий пациент">${ico('right',12)}</button></div>
- <div class="bs">${st&&!st.steps?'<button class="bt p2" data-a="restart">Начать заново</button>':''}<button class="bt" data-t="go" data-a="go">${st?'Продолжить прием':'Начать прием'}</button></div></div>
- <div class="tabs">${tabs.map(([k,n])=>`<button data-t="t${k}" data-a="tab:${k}" class="${S.tab==k?'on':''}">${n}</button>`).join('')}</div></div>${c}`}
-function sel(k,label,ph,items,val,txt,dis){const v=items.find(i=>i.id==val);return `<div class="sl ${k=='plan'?'w':''}"><label id="l-${k}">${label}</label><button data-t="${k}" data-a="sel:${k}" aria-labelledby="l-${k} v-${k}" aria-expanded="${S.sel==k}" class="${v?'':'no'}" ${dis?'disabled':''}><span id="v-${k}">${v?txt(v):ph}</span></button>${S.sel==k?`<div class="dd">${items.map(i=>`<button data-t="o-${k}-${i.id}" data-a="pick:${k}:${i.id}">${i.row||txt(i)}</button>`).join('')||'<p class="empty">Ничего не найдено</p>'}</div>`:''}</div>`}
-const plansOf=(a,f)=>f.pay==0?a.plans:[];
-const glOf=(a,f)=>f.pay==1?(a.gl||[]).filter(g=>g.p==f.pol):[];
-const locked=(a,f)=>(!f.as&&!f.no)||(f.sec&&!f.plan)||(f.pay==1&&!f.pol);
-function modal(){const a=by(S.open),f=S.f,pol=(a.pol||[]).find(p=>p.id==f.pol),gl=glOf(a,f);
- return `<div class="ov" data-a="bg" id="ov"><div class="md" role="dialog" aria-modal="true" aria-label="Начало приёма"><header><b>Прием № ${a.id}</b><span>${longD}</span><span>${a.t} - ${hm(mins(a.t)+a.d)}</span><button data-a="close" aria-label="Закрыть">${ico('close',24)}</button></header><div class="bd">
- <div class="cons"><p>${a.fio}, ${age(a.b)}</p><span class="sp" style="background:#9ad0f5">Терапевт</span><span class="sp">${PAY[a.pay]}</span><button class="sw push" role="switch" aria-checked="${f.sec}" data-t="sec" data-a="sec">Текущее лечение</button></div>
- <div class="as">${sel('asst','Ассистент','Выберите ассистента',AS,f.as,v=>v.n,f.no)}<button class="sw" role="switch" aria-checked="${f.no}" data-t="noas" data-a="noas">Без ассистента</button></div>
- ${f.sec?sel('plan','План лечения','Выберите или найдите план лечения',plansOf(a,f).slice().sort((x,y)=>y.id-x.id).map(p=>({...p,row:`<span><b>${p.n}</b>${sum(p.sum)}</span><span><small>Орлова Елена Павловна · ${p.d}</small>${chip(p.s)}</span>`})),f.plan,v=>v.n+' — '+v.d):''}
- ${gl.length?sel('gl','Гарантийное письмо','Выберите гарантийное письмо',gl,f.gl,v=>`Письмо №${v.id} от ${v.d}`):''}
- <div><span class="lb">Способы оплаты <s>*</s></span><div class="rg" role="radiogroup" aria-label="Способы оплаты">${PAY.map((n,k)=>`<button class="rd" role="radio" aria-checked="${f.pay==k}" data-t="pay${k}" data-a="pay:${k}" ${k&&!a.pol?'disabled':''}>${n}</button>`).join('')}</div></div>
- <div class="pi">${f.pay==1?sel('pol','Полис','Выберите полис',a.pol,f.pol,v=>`${v.co}, ${v.n} (до ${v.e})`)+`<div class="pol"><b>${pol.co}</b><div><span>Номер полиса:</span> ${pol.n}</div><div><span>Срок действия до:</span> ${pol.e}</div><div><span>Программа страхования:</span> ${pol.pr}</div></div><p class="cm">Комментарий СК: <b>${a.sk||'-'}</b></p>`:''}<p class="cm" data-t="opc">Комментарий оператора: <b>${a.com}</b></p></div></div>
- <footer><button class="bt p2" data-a="close">Отмена</button><button class="bt" data-t="fin" data-a="fin" ${locked(a,f)?'disabled':''}>Начать</button></footer></div></div>`}
-const NAV=[['diagnoses','Диагнозы'],['treatment_plans','Планы лечения'],['orders','Заказ-наряды'],['services','Услуги'],['db',ico('doc',20),'Документы до оказания услуг'],['completed','Выполнено'],['da',ico('doc',20),'Документы после оказания услуг'],['journal','Журнал приема'],['result','Результат']];
-function treat(){const a=by(S.tr),st=S.started[a.id],f=st.f||{},p=a.plans.find(x=>x.id==f.plan),ok=k=>k=='diagnoses'||(k=='treatment_plans'&&(st.steps||f.sec))||(k=='services'&&f.sec&&p.s==1);
- const note=t=>`<div class="out">${t}</div>`;let b;
- if(st.stage=='diagnoses')b=`<div class="scr"><section class="big">${TE}${SWS}<h3>Патологии</h3>${note('Здесь врач ставит диагноз. Это тема другого тренажёра.')}</section><div class="hl"><section><div class="ct">Диагнозы</div><div style="padding:16px"><p class="empty" style="margin:0">Диагнозов пока нет</p></div></section><section class="ft"><button class="bt" data-a="out">Продолжить без лечения</button></section></div></div>`;
- else if(st.stage=='services')b=`<div class="one"><div class="ct">${p.n}<span>${sum(p.sum)}</span></div>${note('Здесь врач отмечает услуги плана, которые окажет сегодня. Это тема другого тренажёра.')}<div class="ft"><button class="bt" data-a="out">Приступить к оказанию услуг</button></div></div>`;
- else b=`<div class="one"><div class="ct">${p?p.n:'План лечения'}${p?`<span>${sum(p.sum)}</span>`:''}</div>${note('Здесь врач составляет и утверждает план лечения. Это тема другого тренажёра.')}<div class="ft"><button class="bt p2" data-a="out">Отказ</button><button class="bt" data-t="acc" data-a="out">Принять план и продолжить</button></div></div>`;
- return `<div class="tr"><div class="h"><button class="sq cl" data-a="back" title="К записи на приём" aria-label="К записи на приём">${ico('left')}</button>Прием № ${a.tid}, <span>${a.fio}</span>${f.pay==1?'<span class="bdg" data-t="dms">ДМС</span>':''}</div><p>${longD} ${a.t} - ${hm(mins(a.t)+a.d)}</p>
- <nav class="nv">${NAV.map(([k,n,l])=>`<button data-t="n${k=='services'?'serv':k}" data-a="nav:${k}:${ok(k)?1:0}" class="${k==st.stage?'cur':st.steps&&k=='diagnoses'?'dn1':ok(k)?'':'off'}" aria-label="${l||n}" aria-disabled="${!ok(k)}" ${k=='services'&&f.sec&&p.s==0?'title="Сначала примите план лечения"':''}>${n}</button>`).join('')}</nav></div>${b}`}
-function mis(){return `<div class="stage" id="stage"><div class="mis"><div class="side"><i>${ico('health',24)}</i></div><div class="main"><div class="hd"><strong>Лечение</strong><nav><button class="on" data-a="home">Приемы</button><button data-a="out">Журнал записей</button></nav><button class="wk" data-a="out">${ico('play')}Работаю${ico('down')}</button><div class="who"><u>ОЕ</u><div>Орлова Елена<small>Врач-терапевт</small></div>${ico('down')}</div></div>
- ${S.scr=='tr'?`<div class="con" id="con">${treat()}</div>`:`<div class="work">${sched()}<div class="con" id="con">${S.open?card():dash()}</div></div>`}</div></div>${S.modal?modal():''}${S.toast?`<div class="toast" role="status">${S.toast}</div>`:''}</div>`}
-function draw(){if(P.mode=='exam'&&S.tr==M[P.m].a&&!S.win){S.win=true;S.show=false;P.res[P.m]={err:P.err,hint:P.hint};save()}
- const app=$('app'),ae=document.activeElement,fa=ae&&ae.dataset?ae.dataset.a:null,sc={};['cal','con','ov','stage'].forEach(i=>{const e=$(i);if(e)sc[i]=e.scrollTop});
- app.innerHTML=bar()+mis();for(const i in sc){const e=$(i);if(e)e.scrollTop=sc[i]}
- const o=$('ov');if(o)o.style.top=app.firstChild.offsetHeight+'px';
- const h=dialog();dlg.hidden=!h;if(dlg.innerHTML!=h||!h)dlg.innerHTML=h;app.inert=!!h;
- if(h){const b=dlg.querySelector('.btn');if(!dlg.contains(document.activeElement))b.focus({preventScroll:true})}
- else if(fa){const e=[...app.querySelectorAll('[data-a]')].find(e=>e.dataset.a==fa);e&&e.focus({preventScroll:true})}
- tick();tour()}
-function tick(){const e=document.getElementById('cd');if(!e)return;const n=A.find(a=>mins(a.t)>mins(M[P.m].now));let s=Math.max(0,(mins(n.t)-mins(M[P.m].now))*60-((Date.now()-t0)/1000|0));e.textContent='через '+[s/3600|0,(s/60|0)%60,s%60].map(v=>String(v).padStart(2,'0')).join(':')}
-setInterval(tick,1000);
-let tt;const toast=t=>{S.toast=t;clearTimeout(tt);tt=setTimeout(()=>{S.toast='';draw()},3500)};
-const look=id=>{S.open=id;S.tab='common';S.scr=null;if(!S.tr&&id&&id!=M[P.m].a)bad('Это другой пациент. Сверьте ФИО и время с заданием.')};
-function wrong(a,f,w){if(a.id!=M[P.m].a)return'Это не тот пациент: закройте окно и вернитесь к расписанию.';
- if(!!w.sec!=f.sec)return w.sec?'Пациент продолжает лечение по плану: включите «Текущее лечение». Иначе начнётся новый первичный приём.':'Это первичный приём: «Текущее лечение» должно быть выключено.';
- if(w.pay!=f.pay)return`Способ оплаты по заданию: «${PAY[w.pay]}».`;
- if(w.sec&&w.plan!=f.plan)return'Выбран не тот план лечения. Сверьте название и статус.';
- if(w.pol&&w.pol!=f.pol)return'Выбран не тот полис. Нужная страховая указана в комментарии оператора.';
- if(w.gl&&w.gl!=f.gl)return f.gl?'Выбрано не то гарантийное письмо. Номер указан в комментарии оператора.':'Не выбрано гарантийное письмо. Система даёт начать приём и без него, поэтому проверяйте сами.';
- if(w.no?!f.no:w.as!=f.as)return w.no?'Ассистента сегодня нет: включите «Без ассистента».':'Ассистент указан неверно. Сверьте с заданием.';return''}
-function act(s){const[c,v,w]=s.split(':'),a=S.open?by(S.open):null,f=S.f,m=M[P.m];if(!['bg'].includes(c))S.msg='';
- if(c=='begin'||c=='shut'){S.dlg=null;return draw()}
- if(c=='menu'){S.dlg='menu';return draw()}
- if(c=='m'){P={...P,mode:'learn',m:+v,err:0,hint:0};return go()}
- if(c=='exam'){P={...P,mode:'exam',res:[],m:0,err:0,hint:0};return go()}
- if(c=='seen'){const i=cur();if(i<steps().length-1){S.seen.push(i);return draw()}P.learn[P.m]=1;save();return act('next')}
- if(c=='auto'){const g=target();return g&&g.e&&act(g.e.dataset.a)}
- if(c=='next'){if(P.m<4){P.m++;P.err=P.hint=0;return go()}S.dlg='res';save();return draw()}
- if(c=='hint'){S.show=true;lastT='';P.hint++;save();return draw()}
- if(c=='copy'){const avg=pct(),t=`Тренажёр «Начало приёма», проверка. ${P.name||'Без имени'}, ${D}: ${avg} из 100, ${avg>=80?'зачёт':'не зачёт'}.\n`+M.map((x,k)=>`${k+1}. ${x.n}: ${score(P.res[k]||{err:0,hint:0})}`).join('\n'),o=document.getElementById('cp');
-  return navigator.clipboard.writeText(t).then(()=>o.textContent='Скопировано.',()=>{o.style.whiteSpace='pre-line';o.textContent=t})}
- S.show=false;
- if(c=='fl')S.fl=S.fl==v?null:v;
- if(c=='open')S.open==v?S.open=null:look(+v);
- if(c=='sw'){const k=A.indexOf(a);look(A[(k+ +v+A.length)%A.length].id)}
- if(c=='tab')S.tab=v;
- if(c=='home'){S.scr=null;S.open=null}
- if(c=='back'){S.open=S.tr;S.scr=null;S.tab='common'}
- if(c=='out')toast('Эта часть системы в тренажёр «Начало приёма» не входит.');
- if(c=='nav'&&w=='1'&&v!=S.started[S.tr].stage)toast('Этап доступен, но в этот тренажёр не входит.');
- if(c=='nav'&&w=='0')toast(v=='services'&&(S.started[S.tr].f||{}).sec?'Подсказка МИС: «Сначала примите план лечения».':'Этап пока закрыт: сначала завершите предыдущие.');
- if(c=='go'){const st=S.started[a.id];if(st){if(a.id!=m.a&&!S.win)bad('Это приём другого пациента. Вернитесь к заданию.');else{S.tr=a.id;S.scr='tr'}}else{S.modal=true;S.f=form(a)}}
- if(c=='restart'){S.modal=true;S.f={...form(a),...S.started[a.id].f,sec:!!S.started[a.id].f.sec,no:!!S.started[a.id].f.no}}
- if(c=='close'||c=='bg'){S.modal=false;S.sel=null}
- if(c=='sec'){f.sec=!f.sec;S.sel=null}
- if(c=='noas'){f.no=!f.no;if(f.no)f.as=null;S.sel=null}
- if(c=='pay'&&f.pay!=v){f.pay=+v;f.plan=null;if(!+v)f.gl=null;S.sel=null}
- if(c=='sel')S.sel=S.sel==v?null:v;
- if(c=='pick'){const k={asst:'as',plan:'plan',gl:'gl',pol:'pol'}[v];f[k]=+w;if(v=='pol')f.gl=null;S.sel=null}
- if(c=='fin'){const e=S.win?'':wrong(a,f,m.want||{});if(e)bad(e);else{const p=a.plans.find(x=>x.id==f.plan);S.started[a.id]={steps:0,f:{...f},stage:f.sec?(p.s?'services':'treatment_plans'):'diagnoses'};S.modal=false;S.sel=null;S.tr=a.id;S.scr='tr'}}
- if(innerWidth<=800&&['open','go','fin','back'].includes(c)){draw();const e=$(S.scr?'stage':S.open?'con':'stage');if(P.mode=='exam')e.id=='stage'?e.scrollTop=0:e.scrollIntoView();return}
- draw()}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]'),L=P.mode=='learn'&&!S.dlg;
- // в обучении работает только подсвеченное место и сама подсказка
- if(L&&!e.target.closest('#tip,.bar')){const g=target();if(g&&(g.x.i||!g.e||!g.e.contains(e.target))){tip.classList.remove('no');void tip.offsetWidth;tip.classList.add('no');return}}
- if(!b||b.disabled)return;if(b.dataset.a=='bg'&&e.target!=b){if(S.sel){S.sel=null;draw()}return}act(b.dataset.a)});
-document.addEventListener('keydown',e=>{if(e.key=='Escape'&&S&&S.modal&&P.mode=='exam'&&!S.dlg){if(S.sel)S.sel=null;else S.modal=false;draw()}});
-document.addEventListener('input',e=>{if(e.target.id=='nm'){P.name=e.target.value;save()}});
-go();
+const {B,prog}=KURS,$=i=>document.getElementById(i),G=['Подготовка к лечению','Лечение','Завершение приёма'];
+const word=n=>n==1?'задание':n<5?'задания':'заданий';
+function hub(){const R=B.map(prog),all=R.reduce((s,r)=>s+r.n,0),dn=R.reduce((s,r)=>s+r.done,0),i=R.findIndex(r=>r.done<r.n),b=B[i<0?0:i],r=R[i<0?0:i],k=r.l.indexOf(false);
+ $('go').innerHTML=`<small>${dn==0?'Начните с первого блока':i<0?'Все блоки пройдены':'Продолжить обучение'}</small><b>${b.t}</b><a class="btn" href="#${b.id}${k>0?'-'+(k+1):''}">${dn==0?'Начать':i<0?'Повторить':'Продолжить'}</a><div class="bar"><i style="width:${dn/all*100}%"></i></div><small>Пройдено заданий: ${dn} из ${all}</small>`;
+ const op=[...document.querySelectorAll('details[open]')].map(d=>d.id);
+ $('ls').innerHTML=G.map((g,gi)=>`<section><h2>${g}</h2><div class="gr">${B.map((b,i)=>{if(b.g!=gi)return'';const r=R[i],ok=r.done==r.n;return `<article><a href="#${b.id}"><img class="im" src="img/${b.id}.jpg" alt="" width="640" height="400"><h3>${b.t}</h3></a><p>${b.d}</p><p class="st ${ok?'ok':''}">${ok?'Блок пройден':r.done?`Пройдено ${r.done} из ${r.n}`:`${r.n} ${word(r.n)}`}${r.score!=null?`, проверка: ${r.score} из 100`:''}</p><details id="d-${b.id}" ${op.includes('d-'+b.id)?'open':''}><summary>Выбрать задание</summary><ol>${b.tasks.map((t,k)=>`<li><a href="#${b.id}-${k+1}">${t}${r.l[k]?'<small>пройдено</small>':''}</a></li>`).join('')}</ol></details></article>`}).join('')}</div></section>`).join('')}
+// адрес #блок или #блок-номер открывает тренажёр поверх списка
+let y=0,shown='',fr=$('fr');
+// новая рамка на каждый переход: так кнопка «Назад» в браузере возвращает сразу на предыдущий блок
+function frame(src){const n=fr.cloneNode();n.hidden=!src;n.removeAttribute('src');if(src)n.src=src;fr.replaceWith(n);fr=n}
+function route(){const m=/^#([a-z-]+?)(?:-(\d))?$/.exec(location.hash),b=m&&B.find(b=>b.id==m[1]);
+ if(!b){if(shown){shown='';frame('');$('hub').hidden=false;document.title='Обучение врачей работе в МИС';hub();scrollTo(0,y)}return}
+ if(!shown)y=scrollY;if(shown==location.hash)return;shown=location.hash;$('hub').hidden=true;frame(`${b.id}.html?v=1${m[2]?'&z='+m[2]+'#'+m[2]:''}`);fr.onload=()=>{try{fr.contentWindow.focus()}catch{}};document.title=b.t+' — обучение МИС'}
+addEventListener('hashchange',route);
+addEventListener('message',e=>{if(e.source!==fr.contentWindow||!e.data||e.data.kurs!==1)return;const g=e.data.go;location.hash=B.some(b=>b.id==g)?g:''});
+hub();route();
 }</script></body></html>

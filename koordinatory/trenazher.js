@@ -14,9 +14,9 @@ const list=(b,r)=>b.tasks.map((t,k)=>`<li><a href="#${b.id}-${k+1}">${t[0]}${r.l
 
 /* экраны */
 const cv=$('cv'),sh=cv.attachShadow({mode:'open'});
-sh.innerHTML=`<style>:host{all:initial}.bd{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:#fff;font-family:Inter,Arial,sans-serif;color:#002033}.bd *,.bd *::before,.bd *::after{animation:none!important;transition:none!important}.bd #root,.bd .root{height:100%}[data-t]{cursor:pointer}.bd :focus-visible{outline:3px solid #2bb673;outline-offset:2px}</style><link rel="stylesheet" href="mis.css?v=2"><div class="bd"></div>`;
+sh.innerHTML=`<style>:host{all:initial}.bd{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:#fff;font-family:Inter,Arial,sans-serif;color:#002033}.bd *,.bd *::before,.bd *::after{animation:none!important;transition:none!important}.bd #root,.bd .root{height:100%}[data-t]{cursor:pointer}.bd :focus-visible{outline:3px solid #2bb673;outline-offset:2px}</style><link rel="stylesheet" href="mis.css?v=3"><div class="bd"></div>`;
 const bd=sh.querySelector('.bd'),css=sh.querySelector('link'),ready=new Promise(r=>{css.onload=css.onerror=r});
-const data=id=>new Promise((ok,no)=>{if((window.EKRANY||{})[id])return ok(EKRANY[id]);const s=document.createElement('script');s.src=`data/${id}.js?v=2`;s.onload=()=>{let p='';for(const t of EKRANY[id])for(const x of t.steps)p=x.html=p.slice(0,x.html[0])+x.html[2]+(x.html[1]?p.slice(-x.html[1]):'');ok(EKRANY[id])};s.onerror=no;document.head.append(s)});
+const data=id=>new Promise((ok,no)=>{if((window.EKRANY||{})[id])return ok(EKRANY[id]);const s=document.createElement('script');s.src=`data/${id}.js?v=3`;s.onload=()=>{let p='';for(const t of EKRANY[id])for(const x of t.steps)p=x.html=p.slice(0,x.html[0])+x.html[2]+(x.html[1]?p.slice(-x.html[1]):'');ok(EKRANY[id])};s.onerror=no;document.head.append(s)});
 
 let b,bi,k,i,steps,exam=false,err=0,hint=0,peek=false,subst=[],timer,hidT,res=[],scale=1;
 // отключённая кнопка браузера не сообщает о нажатии, поэтому серый вид держим на своём признаке
@@ -67,10 +67,13 @@ function pickPop(el){const e=pop(),n=+e.dataset.f,i=fld(n),a=el.closest('button'
 
 /* нажатия */
 const sigs=()=>steps.slice(i+1).map(s=>s.sig).filter(s=>s&&s.length>1);
+// метку и поиск можно пропустить: нажали сразу на нужную строку, значит, засчитываем и идём дальше
+function ahead(el){let n=i+1;while(steps[n].do=='read')n++;const g=steps[n].sig;if(steps[n].do!='click'||!g||g.length<2)return false;for(let a=el;a&&a!==bd;a=a.parentElement)if((a.innerText||'').trim().replace(/\s+/g,' ').slice(0,80)==g){clearTimeout(timer);i=n;next();return true}return false}
 function act(e){const s=cur();if(!s||s.do=='end'||!$('dlg').hidden)return;const el=e.composedPath()[0],t=tgt(),on=t&&t.contains(el);e.preventDefault();
  if(pop()?.contains(el))return pickPop(el);
  const fi=(s.f||[]).findIndex((f,n)=>f.pop&&fld(n).closest('.TextField').contains(el));if(fi>=0){fld(fi).focus({preventScroll:true});return openPop(fi)}closePop();
  if(s.do=='read')return shake();
+ if((s.do=='hover'||s.do=='search')&&!on&&ahead(el))return;
  if(s.f&&(s.do=='search'||!on)){if(el.closest('.TextField,textarea,input'))return}
  if(on){if(s.do!='form')return s.do=='search'||next();const m=bad();if(!m.length)return next();if(exam&&m.some((f)=>fld(s.f.indexOf(f)).value))miss();return toast('Проверьте поля: '+m.map(f=>f.n).join(', ')+(m.some(f=>!f.free)?'. Нужные значения есть в условии.':'.'))}
  if(!exam)return shake();
@@ -83,7 +86,9 @@ bd.addEventListener('mouseover',e=>{const s=steps&&cur();if(s&&s.do=='hover'&&$(
 bd.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target==tgt()&&!/BUTTON|A/.test(e.target.tagName)){e.preventDefault();e.target.click()}});
 
 /* размер экрана, рамка и подсказка */
-const box=()=>{const L=cur().f&&cur().do=='form'?[tgt(),...cur().f.map((_,n)=>fld(n).closest('.TextField')||fld(n))]:[tgt()];if(pop())L.push(pop());const r=L.filter(Boolean).map(e=>e.getBoundingClientRect());if(!r.length)return null;return{l:Math.min(...r.map(x=>x.left)),t:Math.min(...r.map(x=>x.top)),r:Math.max(...r.map(x=>x.right)),b:Math.max(...r.map(x=>x.bottom))}};
+// видимая часть элемента: строка таблицы шире окна и обрезана прокруткой
+const seen=e=>{const r=e.getBoundingClientRect();let l=r.left,t=r.top,R=r.right,b=r.bottom;for(let a=e.parentElement;a;a=a.parentElement)if(a==bd||/auto|scroll|hidden/.test(getComputedStyle(a).overflowX)){const q=a.getBoundingClientRect();if(q.right-q.left<2||q.right<=l||q.left>=R)continue;l=Math.max(l,q.left);R=Math.min(R,q.right)}return{left:l,top:t,right:R,bottom:b}};
+const box=()=>{const L=cur().f&&cur().do=='form'?[tgt(),...cur().f.map((_,n)=>fld(n).closest('.TextField')||fld(n))]:[tgt()];if(pop())L.push(pop());const r=L.filter(Boolean).map(seen);if(!r.length)return null;return{l:Math.min(...r.map(x=>x.left)),t:Math.min(...r.map(x=>x.top)),r:Math.max(...r.map(x=>x.right)),b:Math.max(...r.map(x=>x.bottom))}};
 function place(){if($('tr').hidden||!steps||cur().do=='end')return;const S=$('st').getBoundingClientRect(),small=S.width<900;
  scale=Math.min(S.width/W,S.height/H);if(small)scale=Math.max(scale,.62);let x=Math.max(0,(S.width-W*scale)/2),y=0;cv.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
  let q=box();if(small&&q){const cw=S.width,ch=S.height,mx=(q.l+q.r)/2-S.left,wide=q.r-q.l>cw;x=Math.min(0,Math.max(cw-W*scale,wide?cw/2-mx+((q.r-q.l)-cw)/2+12:cw/2-mx));y=Math.min(0,Math.max(150-H*scale,(q.b-q.t>120?14:80)-q.t+S.top));cv.style.transform=`translate(${x}px,${y}px) scale(${scale})`;q=box()}

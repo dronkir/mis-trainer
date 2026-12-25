@@ -12,4 +12,4 @@
 
 ## Обучение координаторов
 
-Отдельный курс в папке `koordinatory`, открывается по адресу `koordinatory/`. Десять блоков, от новой задачи до закрытия последнего направления. Названия блоков и условия заданий лежат в `koordinatory/kurs.js`, шаги и экраны в `koordinatory/data`, показ и оценка в `koordinatory/trenazher.js`.
+Отдельный курс в папке `koordinatory`, открывается по адресу `koordinatory/`. Десять блоков, от новой задачи до закрытия последнего направления. Названия блоков и условия заданий лежат в `koordinatory/kurs.js`, шаги и экраны в `koordinatory/data`, показ и оценка в `koordinatory/trenazher.js`. При каждом обновлении увеличьте номер версии в `koordinatory/version.json` и в `koordinatory/index.html` (`VER` и `?v=`), тогда открытые страницы обновятся сами.

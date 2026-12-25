@@ -14,9 +14,9 @@ const list=(b,r)=>b.tasks.map((t,k)=>`<li><a href="#${b.id}-${k+1}">${t[0]}${r.l
 
 /* экраны */
 const cv=$('cv'),sh=cv.attachShadow({mode:'open'});
-sh.innerHTML=`<style>:host{all:initial}.bd{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:#fff;font-family:Inter,Arial,sans-serif;color:#002033}.bd *,.bd *::before,.bd *::after{animation:none!important;transition:none!important}.bd #root,.bd .root{height:100%}[data-t]{cursor:pointer}.bd :focus-visible{outline:3px solid #2bb673;outline-offset:2px}</style><link rel="stylesheet" href="mis.css?v=3"><div class="bd"></div>`;
+sh.innerHTML=`<style>:host{all:initial}.bd{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:#fff;font-family:Inter,Arial,sans-serif;color:#002033}.bd *,.bd *::before,.bd *::after{animation:none!important;transition:none!important}.bd #root,.bd .root{height:100%}[data-t]{cursor:pointer}.bd :focus-visible{outline:3px solid #2bb673;outline-offset:2px}</style><link rel="stylesheet" href="mis.css?v=${VER}"><div class="bd"></div>`;
 const bd=sh.querySelector('.bd'),css=sh.querySelector('link'),ready=new Promise(r=>{css.onload=css.onerror=r});
-const data=id=>new Promise((ok,no)=>{if((window.EKRANY||{})[id])return ok(EKRANY[id]);const s=document.createElement('script');s.src=`data/${id}.js?v=3`;s.onload=()=>{let p='';for(const t of EKRANY[id])for(const x of t.steps)p=x.html=p.slice(0,x.html[0])+x.html[2]+(x.html[1]?p.slice(-x.html[1]):'');ok(EKRANY[id])};s.onerror=no;document.head.append(s)});
+const data=id=>new Promise((ok,no)=>{if((window.EKRANY||{})[id])return ok(EKRANY[id]);const s=document.createElement('script');s.src=`data/${id}.js?v=${VER}`;s.onload=()=>{let p='';for(const t of EKRANY[id])for(const x of t.steps)p=x.html=p.slice(0,x.html[0])+x.html[2]+(x.html[1]?p.slice(-x.html[1]):'');ok(EKRANY[id])};s.onerror=no;document.head.append(s)});
 
 let b,bi,k,i,steps,exam=false,err=0,hint=0,peek=false,subst=[],timer,hidT,res=[],scale=1;
 // отключённая кнопка браузера не сообщает о нажатии, поэтому серый вид держим на своём признаке
@@ -38,7 +38,9 @@ function show(){clearTimeout(timer);if(exam)while(cur().do=='read')i++;const s=c
  (s.f||[]).forEach((f,n)=>{const e=fld(n);e.readOnly=false;e.tabIndex=0});bd.querySelectorAll('[data-sc]').forEach(e=>{[e.scrollTop,e.scrollLeft]=e.dataset.sc.split(',').map(Number)});
  const t=tgt();if(t&&s.do!='read'){t.tabIndex=0;if(!s.f&&kb&&!exam)t.focus({preventScroll:true})}if(s.f)fld(0).focus({preventScroll:true});
  peek=false;$('st').scrollTo(0,0);$('cnt').textContent=exam?`Задание ${k+1} из ${b.tasks.length}, ошибок: ${err}`:`Шаг ${i+1} из ${steps.length-1}`;place()}
-const next=()=>{const s=cur();if(s.f)s.f.forEach((f,n)=>{const v=fld(n)?.value.trim();if(f.free&&v&&v!=f.v)subst.push([f.v,v])});i++;show()};
+const next=()=>{const s=cur();if(s.f)s.f.forEach((f,n)=>{const v=fld(n)?.value.trim();if(f.free&&v&&v!=f.v)subst.push([f.v,v])});i++;
+ // в проверке список остаётся там, куда его прокрутили: строка не должна уезжать из-под курсора
+ const keep=exam&&s.do=='hover'?[...bd.querySelectorAll('*')].filter(e=>e.scrollTop||e.dataset.sc).map(e=>[e.className,e.scrollTop]):[];show();if(keep.length&&cur().do!='end')bd.querySelectorAll('*').forEach(e=>{const k=keep.find(k=>k[0]===e.className);if(k)e.scrollTop=k[1]})};
 
 /* поля */
 const okF=(f,n)=>{const v=fld(n).value.trim();return f.re?new RegExp(f.re,'i').test(v):f.free?v.length>2:v==f.v},bad=()=>(cur().f||[]).filter((f,n)=>!okF(f,n));
@@ -73,7 +75,7 @@ function act(e){const s=cur();if(!s||s.do=='end'||!$('dlg').hidden)return;const 
  if(pop()?.contains(el))return pickPop(el);
  const fi=(s.f||[]).findIndex((f,n)=>f.pop&&fld(n).closest('.TextField').contains(el));if(fi>=0){fld(fi).focus({preventScroll:true});return openPop(fi)}closePop();
  if(s.do=='read')return shake();
- if((s.do=='hover'||s.do=='search')&&!on&&ahead(el))return;
+ if((s.do=='search'&&!on||s.do=='hover'&&(exam||!on))&&ahead(el))return;
  if(s.f&&(s.do=='search'||!on)){if(el.closest('.TextField,textarea,input'))return}
  if(on){if(s.do!='form')return s.do=='search'||next();const m=bad();if(!m.length)return next();if(exam&&m.some((f)=>fld(s.f.indexOf(f)).value))miss();return toast('Проверьте поля: '+m.map(f=>f.n).join(', ')+(m.some(f=>!f.free)?'. Нужные значения есть в условии.':'.'))}
  if(!exam)return shake();
@@ -82,6 +84,8 @@ function act(e){const s=cur();if(!s||s.do=='end'||!$('dlg').hidden)return;const 
 function miss(){err++;$('cnt').textContent=`Задание ${k+1} из ${b.tasks.length}, ошибок: ${err}`}
 function shake(){const t=$('tip');t.classList.remove('no');void t.offsetWidth;t.classList.add('no')}
 bd.addEventListener('click',act);bd.addEventListener('input',onInput);bd.addEventListener('submit',e=>e.preventDefault());
+// нажатие началось: экран не меняем, иначе браузер потеряет щелчок
+bd.addEventListener('pointerdown',()=>{if(steps&&cur().do=='hover')clearTimeout(timer)});
 bd.addEventListener('mouseover',e=>{const s=steps&&cur();if(s&&s.do=='hover'&&$('dlg').hidden&&tgt()?.contains(e.target)){clearTimeout(timer);timer=setTimeout(next,350)}});
 bd.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target==tgt()&&!/BUTTON|A/.test(e.target.tagName)){e.preventDefault();e.target.click()}});
 
@@ -101,6 +105,7 @@ function place(){if($('tr').hidden||!steps||cur().do=='end')return;const S=$('st
  else if(q.l>tw+g+8){L=q.l-tw-g;T=cl(cy-60,top,vh-th-10);A=[tw-11,cl(cy-T-10,10,th-30)]}
  else if(vh-q.b>th+g+8){T=q.b+g;L=cl(cx-tw/2,12,vw-tw-12);A=[cl(cx-L-10,10,tw-30),-9]}
  else if(q.t-top>th+g){T=q.t-th-g;L=cl(cx-tw/2,12,vw-tw-12);A=[cl(cx-L-10,10,tw-30),th-11]}
+ else if(q.t-8>th+g){T=q.t-th-g;L=cl(cx-tw/2,12,vw-tw-12);A=[cl(cx-L-10,10,tw-30),th-11]}
  else{L=cl(q.r-tw-16,12,vw-tw-12);T=vh-th-12;A=null}
  Object.assign(t.style,{left:L+'px',top:T+'px'});ar.hidden=!A;if(A)Object.assign(ar.style,{left:A[0]+'px',top:A[1]+'px'})}
 addEventListener('resize',place);
@@ -117,9 +122,12 @@ $('mode').onclick=()=>location.hash=exam?`${b.id}-${k+1}`:b.id+'-test';
 $('all').onclick=()=>dlg(`<h2>${b.t}</h2><ol>${list(b,prog(b))}</ol><div class="r"><button class="btn" data-a="x">Вернуться к заданию</button></div>${near()}`);
 addEventListener('keydown',e=>{if(e.key=='Escape'&&pop())return closePop();if(e.key=='Escape'&&!$('dlg').hidden)$('dlg').querySelector('[data-a=x]')?.click()});
 
+/* свежая версия: браузер хранит страницу до десяти минут, поэтому сверяем номер и перезагружаемся сами */
+async function fresh(){try{const{v}=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();if(!v||v==VER||sessionStorage.getItem('mis-koord-v')==v)return;sessionStorage.setItem('mis-koord-v',v);await fetch(location.pathname,{cache:'reload'});location.reload()}catch{}}
+
 /* адрес: #блок, #блок-номер, #блок-test */
 let y=0,shown=false;
-function route(){const m=/^#([a-z-]+?)(?:-(\d|test))?$/.exec(location.hash),x=m&&B.find(b=>b.id==m[1]);
+function route(){fresh();const m=/^#([a-z-]+?)(?:-(\d|test))?$/.exec(location.hash),x=m&&B.find(b=>b.id==m[1]);
  if(!x||(+m[2]>x.tasks.length)){clearTimeout(timer);$('tr').hidden=true;$('hub').hidden=false;document.title='Обучение координаторов работе в МИС';hub();if(shown)scrollTo(0,y);shown=false;return}
  if(!shown)y=scrollY;shown=true;open(x.id,m[2])}
 addEventListener('hashchange',route);

@@ -14,9 +14,9 @@ const list=(b,r)=>b.tasks.map((t,k)=>`<li><a href="#${b.id}-${k+1}">${t[0]}${r.l
 
 /* экраны */
 const cv=$('cv'),sh=cv.attachShadow({mode:'open'});
-sh.innerHTML=`<style>:host{all:initial}.bd{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:#fff;font-family:Inter,Arial,sans-serif;color:#002033}.bd *,.bd *::before,.bd *::after{animation:none!important;transition:none!important}.bd #root,.bd .root{height:100%}[data-t]{cursor:pointer}.bd :focus-visible{outline:3px solid #2bb673;outline-offset:2px}</style><link rel="stylesheet" href="mis.css"><div class="bd"></div>`;
+sh.innerHTML=`<style>:host{all:initial}.bd{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:#fff;font-family:Inter,Arial,sans-serif;color:#002033}.bd *,.bd *::before,.bd *::after{animation:none!important;transition:none!important}.bd #root,.bd .root{height:100%}[data-t]{cursor:pointer}.bd :focus-visible{outline:3px solid #2bb673;outline-offset:2px}</style><link rel="stylesheet" href="mis.css?v=2"><div class="bd"></div>`;
 const bd=sh.querySelector('.bd'),css=sh.querySelector('link'),ready=new Promise(r=>{css.onload=css.onerror=r});
-const data=id=>new Promise((ok,no)=>{if((window.EKRANY||{})[id])return ok(EKRANY[id]);const s=document.createElement('script');s.src=`data/${id}.js`;s.onload=()=>{let p='';for(const t of EKRANY[id])for(const x of t.steps)p=x.html=p.slice(0,x.html[0])+x.html[2]+(x.html[1]?p.slice(-x.html[1]):'');ok(EKRANY[id])};s.onerror=no;document.head.append(s)});
+const data=id=>new Promise((ok,no)=>{if((window.EKRANY||{})[id])return ok(EKRANY[id]);const s=document.createElement('script');s.src=`data/${id}.js?v=2`;s.onload=()=>{let p='';for(const t of EKRANY[id])for(const x of t.steps)p=x.html=p.slice(0,x.html[0])+x.html[2]+(x.html[1]?p.slice(-x.html[1]):'');ok(EKRANY[id])};s.onerror=no;document.head.append(s)});
 
 let b,bi,k,i,steps,exam=false,err=0,hint=0,peek=false,subst=[],timer,hidT,res=[],scale=1;
 // отключённая кнопка браузера не сообщает о нажатии, поэтому серый вид держим на своём признаке
@@ -44,14 +44,32 @@ const next=()=>{const s=cur();if(s.f)s.f.forEach((f,n)=>{const v=fld(n)?.value.t
 const okF=(f,n)=>{const v=fld(n).value.trim();return f.re?new RegExp(f.re,'i').test(v):f.free?v.length>2:v==f.v},bad=()=>(cur().f||[]).filter((f,n)=>!okF(f,n));
 function mask(e,f){if(!/^[\d.:]+$/.test(f.v)||f.free)return;const c=f.v.includes(':')?':':'.',max=f.v.length;let d=e.value.replace(/\D/g,'');e.value=(c==':'?[d.slice(0,2),d.slice(2,4)]:[d.slice(0,2),d.slice(2,4),d.slice(4,8)]).filter(Boolean).join(c).slice(0,max)}
 let was='';
-function onInput(e){const s=cur();if(!s.f)return;const n=s.f.findIndex((f,n)=>fld(n)==e.target);if(n<0)return;if(e.inputType!='deleteContentBackward')mask(e.target,s.f[n]);refresh()}
+function onInput(e){const s=cur();if(!s.f)return;const n=s.f.findIndex((f,n)=>fld(n)==e.target);if(n<0)return;if(e.inputType!='deleteContentBackward')mask(e.target,s.f[n]);const v=/^\d\d\.(\d\d)\.(\d{4})$/.exec(e.target.value);if(v&&v[1]>0&&v[1]<13)mon=[v[1]-1,+v[2]];drawPop();refresh()}
 function refresh(){const s=cur(),t=tgt();if(s.do=='search'){clearTimeout(timer);if(!bad().length)timer=setTimeout(next,500);return}
  if(s.btn&&t){const good=!bad().length;if(good&&!t.dataset.on){was=t.outerHTML;t.outerHTML=s.btn;const x=tgt();dis(x);x.dataset.on=1;x.tabIndex=0}else if(!good&&t.dataset.on)t.outerHTML=was}}
-const fill=()=>{cur().f.forEach((f,n)=>{if(!okF(f,n))fld(n).value=f.v});refresh();if(cur().do!='search')tgt().focus({preventScroll:true})};
+const fill=()=>{closePop();cur().f.forEach((f,n)=>{if(!okF(f,n))fld(n).value=f.v});refresh();if(cur().do!='search')tgt().focus({preventScroll:true})};
+
+/* календарь и часы: разметка записана с МИС, дни и выбор рисуем сами */
+const pop=()=>bd.querySelector('.DatePickerDropdown[data-f]'),MES='январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь'.split(' ');let mon;
+const two=n=>String(n).padStart(2,'0');
+function closePop(){const e=pop();if(!e)return;fld(e.dataset.f)?.closest('.TextField-InputContainer')?.classList.remove('TextField-InputContainer_focus');e.remove();place()}
+function openPop(n){const f=cur().f[n];if(!f?.pop||pop()?.dataset.f==n)return;closePop();bd.insertAdjacentHTML('beforeend',f.pop);const e=bd.lastElementChild;e.dataset.f=n;fld(n).closest('.TextField-InputContainer')?.classList.add('TextField-InputContainer_focus');
+ const m=e.querySelector('.DateTimeToggler-Label');if(m){const[a,y]=m.textContent.trim().split(' '),v=/^\d\d\.(\d\d)\.(\d{4})$/.exec(fld(n).value);e.now=[MES.indexOf(a.toLowerCase()),+y];e.today=e.querySelector('.DateTimeItem_current');e.td=e.today?.textContent;e.cl=e.today?.className;mon=v?[v[1]-1,+v[2]]:[...e.now]}drawPop();place()}
+function drawPop(){const e=pop();if(!e)return;const v=fld(e.dataset.f).value,g=e.querySelector('.DateTimeMonth');
+ if(g){const[m,y]=mon,first=(new Date(y,m,1).getDay()+6)%7,len=new Date(y,m+1,0).getDate(),n=Math.ceil((first+len)/7)*7;e.querySelector('.DateTimeToggler-Label').textContent=MES[m]+' '+y;
+  g.innerHTML=[...g.children].slice(0,7).map(c=>c.outerHTML).join('')+Array.from({length:n},(_,i)=>{const d=new Date(y,m,i-first+1),out=d.getMonth()!=m,k=[two(d.getDate()),two(d.getMonth()+1),d.getFullYear()].join('.'),now=!out&&m==e.now[0]&&y==e.now[1]&&d.getDate()==e.td;return`<div class="DateTimeCell"><button type="button" tabindex="-1" data-d="${k}" class="${now?e.cl:'DateTimeItem MixFocus'}${out?' DateTimeItem_disabled':''}${k==v?' DateTimeItem_selected':''}">${d.getDate()}</button></div>`}).join('');return}
+ const t=/^(\d\d):(\d\d)$/.exec(v);e.querySelector('.DateTimeTypeTime-Label').textContent=t?v+':00':'--:--:--';
+ e.querySelectorAll('.DateTimeTimeColumn').forEach((c,x)=>{const b=[...c.querySelectorAll('button')];b.forEach(q=>{q.tabIndex=-1;q.dataset.h=x;q.classList.toggle('DateTimeItem_selected',!!t&&q.textContent==t[x+1])});const q=t&&b.find(q=>q.textContent==t[x+1]);if(q){const w=c.querySelector('.DateTimeTimeColumn-ScrollWrapper'),r=w.getBoundingClientRect(),z=q.getBoundingClientRect();w.scrollTop+=(z.top-b[0].getBoundingClientRect().top)/scale-w.scrollTop}})}
+function pickPop(el){const e=pop(),n=+e.dataset.f,i=fld(n),a=el.closest('button');if(!a)return;
+ if(a.matches('.DateTimeToggler-Button')){const d=new Date(mon[1],mon[0]+(a.matches('[class*=direction_next]')?1:-1),1);mon=[d.getMonth(),d.getFullYear()];return drawPop()}
+ if(a.dataset.d){if(a.matches('.DateTimeItem_disabled'))return;i.value=a.dataset.d;closePop();return refresh()}
+ if(a.dataset.h){const t=/^(\d\d):(\d\d)$/.exec(i.value)||[0,'00','00'];t[+a.dataset.h+1]=a.textContent;i.value=t[1]+':'+t[2];drawPop();refresh()}}
 
 /* нажатия */
 const sigs=()=>steps.slice(i+1).map(s=>s.sig).filter(s=>s&&s.length>1);
 function act(e){const s=cur();if(!s||s.do=='end'||!$('dlg').hidden)return;const el=e.composedPath()[0],t=tgt(),on=t&&t.contains(el);e.preventDefault();
+ if(pop()?.contains(el))return pickPop(el);
+ const fi=(s.f||[]).findIndex((f,n)=>f.pop&&fld(n).closest('.TextField').contains(el));if(fi>=0){fld(fi).focus({preventScroll:true});return openPop(fi)}closePop();
  if(s.do=='read')return shake();
  if(s.f&&(s.do=='search'||!on)){if(el.closest('.TextField,textarea,input'))return}
  if(on){if(s.do!='form')return s.do=='search'||next();const m=bad();if(!m.length)return next();if(exam&&m.some((f)=>fld(s.f.indexOf(f)).value))miss();return toast('Проверьте поля: '+m.map(f=>f.n).join(', ')+(m.some(f=>!f.free)?'. Нужные значения есть в условии.':'.'))}
@@ -65,13 +83,13 @@ bd.addEventListener('mouseover',e=>{const s=steps&&cur();if(s&&s.do=='hover'&&$(
 bd.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target==tgt()&&!/BUTTON|A/.test(e.target.tagName)){e.preventDefault();e.target.click()}});
 
 /* размер экрана, рамка и подсказка */
-const box=()=>{const L=cur().f&&cur().do=='form'?[tgt(),...cur().f.map((_,n)=>fld(n).closest('.TextField')||fld(n))]:[tgt()];const r=L.filter(Boolean).map(e=>e.getBoundingClientRect());if(!r.length)return null;return{l:Math.min(...r.map(x=>x.left)),t:Math.min(...r.map(x=>x.top)),r:Math.max(...r.map(x=>x.right)),b:Math.max(...r.map(x=>x.bottom))}};
+const box=()=>{const L=cur().f&&cur().do=='form'?[tgt(),...cur().f.map((_,n)=>fld(n).closest('.TextField')||fld(n))]:[tgt()];if(pop())L.push(pop());const r=L.filter(Boolean).map(e=>e.getBoundingClientRect());if(!r.length)return null;return{l:Math.min(...r.map(x=>x.left)),t:Math.min(...r.map(x=>x.top)),r:Math.max(...r.map(x=>x.right)),b:Math.max(...r.map(x=>x.bottom))}};
 function place(){if($('tr').hidden||!steps||cur().do=='end')return;const S=$('st').getBoundingClientRect(),small=S.width<900;
  scale=Math.min(S.width/W,S.height/H);if(small)scale=Math.max(scale,.62);let x=Math.max(0,(S.width-W*scale)/2),y=0;cv.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
  let q=box();if(small&&q){const cw=S.width,ch=S.height,mx=(q.l+q.r)/2-S.left,wide=q.r-q.l>cw;x=Math.min(0,Math.max(cw-W*scale,wide?cw/2-mx+((q.r-q.l)-cw)/2+12:cw/2-mx));y=Math.min(0,Math.max(150-H*scale,(q.b-q.t>120?14:80)-q.t+S.top));cv.style.transform=`translate(${x}px,${y}px) scale(${scale})`;q=box()}
  const s=cur(),on=(!exam||peek)&&$('dlg').hidden,sp=$('spot'),t=$('tip');sp.hidden=t.hidden=!on||!q;if(!on)return;if(!q){t.hidden=false}
  const vw=innerWidth,vh=innerHeight;if(q){q={l:Math.max(q.l,S.left+4),t:Math.max(q.t,S.top+4),r:Math.min(q.r,vw-4),b:Math.min(q.b,vh-4)};Object.assign(sp.style,{left:q.l-4+'px',top:q.t-4+'px',width:q.r-q.l+8+'px',height:q.b-q.t+8+'px'})}
- const ex=s.f&&!exam;t.innerHTML=`<small>${exam?'Подсказка':`Шаг ${i+1} из ${steps.length-1}`}</small><h2>${esc(s.h)}</h2><p>${esc(s.p)}</p>${s.f&&!small&&s.f.some(f=>f.free)?`<p>Например: ${esc(s.f.find(f=>f.free).v)}</p>`:''}<div class="r">${s.do=='read'?'<button class="btn" data-a="next">Дальше</button>':''}${ex?'<button class="lk" data-a="fill">Подставить пример</button>':''}${!exam&&s.do!='read'?'<button class="lk" data-a="do">Сделать за меня</button>':''}${!exam&&i?'<button class="lk" data-a="back">Назад</button>':''}</div><i></i>`;
+ const ex=s.f&&!exam;t.innerHTML=`<small>${exam?'Подсказка':`Шаг ${i+1} из ${steps.length-1}`}</small><h2>${esc(s.h)}</h2>${small&&pop()?'':`<p>${esc(s.p)}</p>`}${s.f&&!small&&s.f.some(f=>f.free)?`<p>Например: ${esc(s.f.find(f=>f.free).v)}</p>`:''}<div class="r">${s.do=='read'?'<button class="btn" data-a="next">Дальше</button>':''}${ex?'<button class="lk" data-a="fill">Подставить пример</button>':''}${!exam&&s.do!='read'?'<button class="lk" data-a="do">Сделать за меня</button>':''}${!exam&&i?'<button class="lk" data-a="back">Назад</button>':''}</div><i></i>`;
  const tw=t.offsetWidth,th=t.offsetHeight,g=22,cl=(v,a,z)=>Math.max(a,Math.min(v,z)),ar=t.querySelector('i');if(!q){Object.assign(t.style,{left:vw-tw-16+'px',top:S.top+16+'px'});ar.hidden=true;return}
  const cx=(q.l+q.r)/2,cy=(q.t+q.b)/2;let L,T,A;const top=S.top+6;
  if(vw-q.r>tw+g+8){L=q.r+g;T=cl(cy-60,top,vh-th-10);A=[-9,cl(cy-T-10,10,th-30)]}
@@ -92,7 +110,7 @@ $('tr').addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.datas
 $('hint').onclick=()=>{if(!peek&&$('dlg').hidden&&cur().do!='end'){hint++;peek=true;place()}};
 $('mode').onclick=()=>location.hash=exam?`${b.id}-${k+1}`:b.id+'-test';
 $('all').onclick=()=>dlg(`<h2>${b.t}</h2><ol>${list(b,prog(b))}</ol><div class="r"><button class="btn" data-a="x">Вернуться к заданию</button></div>${near()}`);
-addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('dlg').hidden)$('dlg').querySelector('[data-a=x]')?.click()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&pop())return closePop();if(e.key=='Escape'&&!$('dlg').hidden)$('dlg').querySelector('[data-a=x]')?.click()});
 
 /* адрес: #блок, #блок-номер, #блок-test */
 let y=0,shown=false;
